@@ -10,6 +10,7 @@ import { playMorse, stopMorse } from './lib/audio';
 import { addSession, initialPreferences, rateCard, readPreferences, storageKey, type AccessibilityPreferences } from './lib/storage';
 import { cardIndex, formatDeepLink, parseDeepLink, type Mode, type DeckFilter } from './lib/deepLink';
 import { describeSequence, describeMorsePattern } from './lib/accessibility';
+import { chooseRecallWords, calculateRecallMetrics, recallLevels, type RecallDifficulty, type RecallCount, type RecallResult } from './lib/wordRecall';
 import './style.css';
 type Phase = 'ready' | 'running' | 'finished';
 
@@ -47,6 +48,22 @@ function App() {
   const [typedAnswer, setTypedAnswer] = useState('');
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [remaining, setRemaining] = useState(60);
+  // Word Recall shares the Test tab but runs a separate, sequential and untimed session.
+  const [recallDifficulty, setRecallDifficulty] = useState<RecallDifficulty>(initial.route.difficulty);
+  const [recallCount, setRecallCount] = useState<RecallCount>(initial.route.wordCount);
+  const [recallWords, setRecallWords] = useState<string[]>([]);
+  const [recallIndex, setRecallIndex] = useState(0);
+  const [recallStage, setRecallStage] = useState<'showing'|'answering'|'feedback'>('showing');
+  const [recallLetter, setRecallLetter] = useState(0);
+  const [recallPlayToken, setRecallPlayToken] = useState(0);
+  const [recallInput, setRecallInput] = useState('');
+  const [recallGuesses, setRecallGuesses] = useState(0);
+  const [recallReplays, setRecallReplays] = useState(0);
+  const [recallMessage, setRecallMessage] = useState('');
+  const [recallResults, setRecallResults] = useState<RecallResult[]>([]);
+  const recallStartedAt = useRef(0);
+  const recallInputRef = useRef<HTMLInputElement>(null);
+  const recallNextRef = useRef<HTMLButtonElement>(null);
   const [input, setInput] = useState(initial.route.typeReverse ? '' : 'HELLO WORLD');
   const [typeReverse, setTypeReverse] = useState(initial.route.typeReverse);
   const [brailleDots, setBrailleDots] = useState<number[]>([]);
@@ -87,6 +104,9 @@ function App() {
   const testCorrect = active && answer !== null && matchesAnswer(answer, active.answer);
   const output = typeReverse ? (course.id === 'morse' ? decodeMorse(input) : decodeBraille(input)) : translateText(course.id, input);
   const answerOptions = active?.options ?? [];
+  const recallWord = recallWords[recallIndex];
+  const recallMetrics = calculateRecallMetrics(recallResults);
+  const recallLast = recallResults[recallResults.length - 1];
   const a11y = prefs.accessibility;
   const effectiveLength = a11y.untimed ? '10' : length;
   const speak = (message: string) => playMorse(message,a11y.wpm,a11y.volume);
@@ -95,7 +115,7 @@ function App() {
     if (key === 'untimed' && value === true) { resetTest(); setLength('10'); }
     setPrefs(p => ({...p,accessibility:{...p.accessibility,[key]:value}}));
   }
-  const deepLink = formatDeepLink({course: course.id, mode, filter, card: current?.label, reverse, unit, direction, length:effectiveLength, typeReverse});
+  const deepLink = formatDeepLink({course: course.id, mode, filter, card: current?.label, reverse, unit, direction, length:effectiveLength, typeReverse, difficulty:recallDifficulty, wordCount:recallCount});
 
   useEffect(() => { try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch { /* private browsing */ } }, [prefs]);
   useEffect(() => () => stopMorse(), []);
@@ -116,6 +136,7 @@ function App() {
       setMode(route.mode); setFilter(route.filter); setReverse(route.reverse);
       setRandomDeck(false); setDeckIndex(cardIndex(route)); setRevealed(false);
       setUnit(route.unit); setDirection(route.direction); setLength(route.length);
+      setRecallDifficulty(route.difficulty); setRecallCount(route.wordCount);
       setTypeReverse(route.typeReverse); setInput(route.typeReverse ? '' : 'HELLO WORLD');
       setBrailleDots([]); setSettings(false);
     };
@@ -160,27 +181,62 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (phase !== 'running' || effectiveLength === '10') return;
+    if (phase !== 'running' || unit === 'recall' || effectiveLength === '10') return;
     const timer = window.setInterval(() => {
       const left = Math.max(0, Math.ceil((beganAt.current + Number(effectiveLength) * 1000 - Date.now()) / 1000));
       setRemaining(left);
       if (left === 0) finishTest();
     }, 250);
     return () => window.clearInterval(timer);
-  }, [phase, effectiveLength]);
+  }, [phase, unit, effectiveLength]);
 
   useEffect(() => {
     if (phase !== 'finished' || saveCompleted.current || !beganAt.current) return;
     saveCompleted.current = true;
     stopMorse();
-    if (attempts.length) {
+    if (unit === 'recall' && recallResults.length) {
+      const summary = calculateRecallMetrics(recallResults);
+      const seconds = Math.max(1, (endedAt.current - beganAt.current)/1000);
+      const legacyMetrics = calculateMetrics(recallResults.map(item => ({
+        correct:item.solved, milliseconds:item.elapsedMs, characters:item.word.length
+      })),seconds);
+      setPrefs(p => ({...p,sessions:addSession(p.sessions,{
+        id:Date.now(),course:p.course,unit:'recall',direction:'decode',length:'10',metrics:legacyMetrics,
+        wordRecall:{difficulty:recallDifficulty,count:recallCount,metrics:summary,results:recallResults}
+      })}));
+    } else if (unit !== 'recall' && attempts.length) {
       const result = calculateMetrics(attempts, Math.max(1, (endedAt.current - beganAt.current) / 1000));
       setPrefs(p => ({...p, sessions: addSession(p.sessions, {
         id: Date.now(), course: p.course, unit, direction, length:effectiveLength, metrics: result
       })}));
     }
-  }, [phase, attempts, effectiveLength, remaining, unit, direction]);
+  }, [phase, attempts, recallResults, recallDifficulty, recallCount, effectiveLength, unit, direction]);
 
+  useEffect(() => {
+    if (mode !== 'test' || unit !== 'recall' || phase !== 'running' || recallStage !== 'showing' || !recallWord || settings) return;
+    let position = 0;
+    setRecallLetter(0);
+    if (prefs.audioEnabled) void playMorse(recallWord[0],a11y.wpm,a11y.volume);
+    const timer = window.setInterval(() => {
+      position += 1;
+      if (position >= recallWord.length) {
+        window.clearInterval(timer);
+        stopMorse();
+        setRecallLetter(-1);
+        setRecallStage('answering');
+      } else {
+        setRecallLetter(position);
+        if (prefs.audioEnabled) void playMorse(recallWord[position],a11y.wpm,a11y.volume);
+      }
+    },recallLevels[recallDifficulty].milliseconds);
+    return () => {window.clearInterval(timer);stopMorse();};
+  }, [mode, unit, phase, recallStage, recallWord, recallPlayToken, recallDifficulty, prefs.audioEnabled, a11y.wpm, a11y.volume, settings]);
+  useEffect(() => {
+    if (mode === 'test' && unit === 'recall' && phase === 'running' && !settings) {
+      if (recallStage === 'answering') recallInputRef.current?.focus();
+      if (recallStage === 'feedback') recallNextRef.current?.focus();
+    }
+  }, [mode, unit, phase, recallStage, settings]);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -189,13 +245,16 @@ function App() {
   }, [settings]);
   useEffect(() => {
     if (mode !== 'test' || settings) return;
-    if (phase === 'running') { if (answer !== null) nextRef.current?.focus(); else promptRef.current?.focus(); }
+    if (phase === 'running' && unit !== 'recall') { if (answer !== null) nextRef.current?.focus(); else promptRef.current?.focus(); }
     if (phase === 'finished') resultRef.current?.focus();
-  }, [mode, phase, questionIndex, answer]);
+  }, [mode, phase, questionIndex, answer, unit]);
   function finishTest() { if (endedAt.current) return; endedAt.current = Date.now(); setPhase('finished'); }
   function resetTest() {
     stopMorse(); setPhase('ready'); setQuestions([]); setAnswer(null); setTypedAnswer('');
     setAttempts([]); setQuestionIndex(0); beganAt.current = 0; endedAt.current = 0;
+    setRecallWords([]); setRecallIndex(0); setRecallStage('showing'); setRecallLetter(0);
+    setRecallInput(''); setRecallGuesses(0); setRecallReplays(0);
+    setRecallResults([]); setRecallMessage(''); recallStartedAt.current = 0;
   }
   function switchCourse(courseId: CourseId) {
     if (courseId === prefs.course) return;
@@ -221,11 +280,62 @@ function App() {
     studyRef.current?.focus();
   }
   function beginTest() {
+    if (unit === 'recall') {
+      stopMorse();
+      const selection=chooseRecallWords(recallDifficulty,recallCount);
+      setRecallWords(selection); setRecallIndex(0); setRecallStage('showing');
+      setRecallLetter(0); setRecallPlayToken(0); setRecallGuesses(0); setRecallReplays(0);
+      setRecallInput(''); setRecallMessage(''); setRecallResults([]);
+      setQuestions([]); setAttempts([]); setAnswer(null); setTypedAnswer('');
+      const now=Date.now();
+      beganAt.current=now; recallStartedAt.current=now; endedAt.current=0;
+      saveCompleted.current=false; setPhase('running'); return;
+    }
     const generated = generateQuestions(course.id, unit, direction, effectiveLength === '10' ? 10 : 120);
     setQuestions(generated); setQuestionIndex(0); setAnswer(null); setTypedAnswer('');
     setAttempts([]); beganAt.current = Date.now(); questionAt.current = Date.now();
     saveCompleted.current = false; endedAt.current = 0; setRemaining(effectiveLength === '10' ? 0 : Number(effectiveLength)); setPhase('running');
     if (prefs.audioEnabled && generated[0]) void speak(generated[0].answer);
+  }
+  function replayRecall() {
+    if (phase !== 'running' || unit !== 'recall' || recallStage === 'feedback') return;
+    stopMorse(); setRecallReplays(n => n+1); setRecallLetter(0);
+    setRecallStage('showing'); setRecallPlayToken(n=>n+1);
+    setRecallMessage('');
+  }
+  function submitRecallGuess() {
+    if (phase !== 'running' || unit !== 'recall' || recallStage !== 'answering' || !recallWord || !recallInput.trim()) return;
+    const guesses = recallGuesses+1;
+    setRecallGuesses(guesses);
+    if (matchesAnswer(recallInput,recallWord)) {
+      const result:RecallResult={word:recallWord,guesses,replays:recallReplays,
+        elapsedMs:Date.now()-recallStartedAt.current,solved:true};
+      setRecallResults(p=>[...p,result]);
+      setRecallStage('feedback'); setRecallMessage('Correct');
+      setPrefs(p=>{
+        let progress=p.progress;
+        for(const card of cardsFor(p.course,recallWord)) progress=rateCard(progress,card.id,true);
+        return {...p,progress};
+      });
+      setNotice('Correct word. Choose Next word.');
+    } else {
+      setRecallInput(''); setRecallMessage('Not quite. Try again or replay the word.');
+      setNotice('Incorrect. Try again or replay the word.');
+    }
+  }
+  function skipRecall() {
+    if (phase !== 'running' || unit !== 'recall' || recallStage === 'feedback' || !recallWord) return;
+    stopMorse();
+    setRecallResults(p=>[...p,{word:recallWord,guesses:recallGuesses,replays:recallReplays,
+      elapsedMs:Date.now()-recallStartedAt.current,solved:false}]);
+    setRecallStage('feedback'); setRecallMessage('Skipped'); setNotice('Word skipped. Choose Next word.');
+  }
+  function nextRecall() {
+    if (phase !== 'running' || recallStage !== 'feedback') return;
+    if (recallIndex + 1 >= recallWords.length) {finishTest();return;}
+    stopMorse(); setRecallIndex(i=>i+1); setRecallStage('showing'); setRecallLetter(0);
+    setRecallInput(''); setRecallGuesses(0); setRecallReplays(0); setRecallMessage('');
+    setRecallPlayToken(0); recallStartedAt.current=Date.now();
   }
   function submitAnswer(choice: string) {
     if (!active || answer !== null || phase !== 'running') return;
@@ -251,7 +361,7 @@ function App() {
     setPrefs(p => ({...p, audioEnabled: !p.audioEnabled}));
     if (prefs.audioEnabled) stopMorse();
     else {
-      const message = mode === 'test' && phase === 'running' ? active?.answer : mode === 'study' ? current?.label : mode === 'type' ? (typeReverse ? output : input) : undefined;
+      const message = mode === 'test' && phase === 'running' ? (unit === 'recall' && recallStage === 'showing' ? recallWord?.[recallLetter] : unit === 'recall' ? undefined : active?.answer) : mode === 'study' ? current?.label : mode === 'type' ? (typeReverse ? output : input) : undefined;
       if (message) void speak(message);
     }
   }
@@ -302,7 +412,7 @@ function App() {
     <main className="stage" id="learning-stage" tabIndex={-1}>
       <div className="learning-panel" role="tabpanel" id="learning-panel" aria-labelledby={`tab-${mode}`}>
       <div className="stage-head">
-        <div className="stage-title"><h1>{mode === 'study' ? 'Flashcards' : mode === 'test' ? 'Test your recall' : 'Free-form typing'}</h1><small>{course.id === 'asl' ? 'ASL fingerspelling' : course.id === 'braille' ? 'Uncontracted Braille' : 'International Morse'}</small></div>
+        <div className="stage-title"><h1>{mode === 'study' ? 'Flashcards' : mode === 'test' ? (unit === 'recall' ? 'Word Recall' : 'Test your recall') : 'Free-form typing'}</h1><small>{course.id === 'asl' ? 'ASL fingerspelling' : course.id === 'braille' ? 'Uncontracted Braille' : 'International Morse'}</small></div>
         {<button className={prefs.audioEnabled ? 'sound-toggle on' : 'sound-toggle'} aria-pressed={prefs.audioEnabled} onClick={updateAudio} title={prefs.audioEnabled ? 'Mute Morse playback' : 'Enable Morse audio in any course'}>
           {prefs.audioEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>} Morse {prefs.audioEnabled ? 'on' : 'off'}
         </button>}
@@ -336,16 +446,31 @@ function App() {
 
       {mode === 'test' && phase === 'ready' && <>
         <div className="test-config">
-          <label>Content<select value={unit} onChange={e => setUnit(e.target.value as TestUnit)}><option value="letter">Letters</option><option value="word">Words</option></select></label>
-          <label>Direction<select value={direction} onChange={e => setDirection(e.target.value as TestDirection)}><option value="decode">Read symbols</option><option value="encode">Pick symbols</option></select></label>
-          <label>Session<select disabled={a11y.untimed} value={effectiveLength} onChange={e => setLength(e.target.value as TestLength)}><option value="10">10 questions (untimed)</option><option value="60">60 seconds</option><option value="180">3 minutes</option></select></label>
+          <label>Content<select value={unit} onChange={e=>{setUnit(e.target.value as TestUnit);setNotice('');}}>
+            <option value="letter">Letters</option><option value="word">Words (whole)</option>
+            <option value="recall">Word Recall (one at a time)</option>
+          </select></label>
+          {unit === 'recall' ? <>
+            <label>Difficulty<select value={recallDifficulty} onChange={e=>setRecallDifficulty(e.target.value as RecallDifficulty)}>
+              {Object.entries(recallLevels).map(([value,level])=><option key={value} value={value}>{level.label} · {(level.milliseconds/1000).toFixed(2)}s</option>)}
+            </select></label>
+            <label>Words<select value={recallCount} onChange={e=>setRecallCount(Number(e.target.value) as RecallCount)}>
+              <option value={5}>5 words</option><option value={10}>10 words</option><option value={20}>20 words</option>
+            </select></label>
+          </> : <>
+            <label>Direction<select value={direction} onChange={e => setDirection(e.target.value as TestDirection)}><option value="decode">Read symbols</option><option value="encode">Pick symbols</option></select></label>
+            <label>Session<select disabled={a11y.untimed} value={effectiveLength} onChange={e => setLength(e.target.value as TestLength)}><option value="10">10 questions (untimed)</option><option value="60">60 seconds</option><option value="180">3 minutes</option></select></label>
+          </>}
         </div>
-        <div className="ready-hero"><Clock3 size={38}/><h2>Ready when you are.</h2><p>{unit === 'letter' ? 'Match individual characters.' : 'Read or recognize complete words.'} {direction === 'decode' ? 'Identify what the symbols mean.' : 'Choose the correct symbols.'}</p></div>
-        {latest && <p className="prior-score">Last {latest.unit} test · {latest.metrics.accuracy}% accuracy{!a11y.accuracyOnly && ` · ${latest.metrics.correctPerMinute} correct/min`}</p>}
+        <div className="ready-hero"><Clock3 size={38}/><h2>Ready when you are.</h2>
+          {unit === 'recall' ? <p>Watch one symbol at a time, then type the complete word from memory. {recallLevels[recallDifficulty].min}–{recallLevels[recallDifficulty].max} letters, {(recallLevels[recallDifficulty].milliseconds/1000).toFixed(2)} seconds per letter. Replay and retry as needed—no countdown.</p>
+          : <p>{unit === 'letter' ? 'Match individual characters.' : 'Read or recognize complete words.'} {direction === 'decode' ? 'Identify what the symbols mean.' : 'Choose the correct symbols.'}</p>}
+        </div>
+        {latest && <p className="prior-score">Last {latest.unit === 'recall' ? 'Word Recall' : latest.unit} test · {latest.wordRecall ? `${latest.wordRecall.metrics.solved}/${latest.wordRecall.metrics.presented} solved · ${latest.wordRecall.metrics.accuracy}% guess accuracy` : `${latest.metrics.accuracy}% accuracy${a11y.accuracyOnly ? '' : ` · ${latest.metrics.correctPerMinute} correct/min`}`}</p>}
         <button ref={startRef} className="primary-action full" onClick={beginTest}>Start test <ArrowRight size={18}/></button>
       </>}
 
-      {mode === 'test' && phase === 'running' && active && <>
+      {mode === 'test' && unit !== 'recall' && phase === 'running' && active && <>
         <div className="progress-line"><span>{unit === 'letter' ? 'LETTER' : 'WORD'} · Question {questionIndex + 1}</span><span>{effectiveLength === '10' ? `${attempts.length}/10` : `${remaining}s`}</span></div>
         <div className="meter" aria-hidden="true"><span style={{width: `${effectiveLength === '10' ? attempts.length * 10 : (Number(effectiveLength) - remaining)/Number(effectiveLength)*100}%`}}/></div>
         <div className="question-prompt" ref={promptRef} tabIndex={-1} role="group" aria-label={`Question ${questionIndex + 1}: ${direction === 'decode' ? describeSequence(course.id,active.answer) : active.answer}. ${direction === 'decode' ? 'Identify the symbols' : 'Choose matching symbols'}`}>
@@ -371,7 +496,70 @@ function App() {
         </div>
       </>}
 
-      {mode === 'test' && phase === 'finished' && <>
+
+      {mode === 'test' && unit === 'recall' && phase === 'running' && recallWord && <>
+        <div className="progress-line" aria-live="polite">
+          <span>WORD {recallIndex+1} OF {recallWords.length}</span>
+          <span>{recallMetrics.solved} solved · {recallMetrics.replays+recallReplays} replays</span>
+        </div>
+        <div className="meter" role="progressbar" aria-label="Word Recall session progress" aria-valuenow={recallResults.length} aria-valuemin={0} aria-valuemax={recallWords.length}>
+          <span style={{width:`${recallWords.length ? recallResults.length/recallWords.length*100 : 0}%`}}/>
+        </div>
+        {recallStage === 'showing' ? <div className="recall-prompt" role="group" aria-label={`Playing word, symbol ${recallLetter+1} of ${recallWord.length}`}>
+          <span className="recall-caption">WATCH THE SYMBOLS</span>
+          <div className="recall-symbol" key={`${recallWord}-${recallLetter}`}>
+            <SymbolVisual course={course.id} card={course.cards.find(card=>card.label===recallWord[recallLetter])!}/>
+          </div>
+          <span className="recall-position">Symbol {recallLetter+1} of {recallWord.length}</span>
+        </div> : recallStage === 'answering' ? <div className="recall-prompt recall-answer-prompt">
+          <span className="recall-caption">THE SYMBOLS ARE HIDDEN</span>
+          <div className="recall-question">What was the word?</div>
+          <span className="recall-position">Enter the word from memory. Replay if needed.</span>
+        </div> : <div className="recall-prompt recall-feedback-prompt">
+          <span className="recall-caption" aria-live="polite">{recallMessage}</span>
+          <div className="recall-correct-word">{recallWord}</div>
+          <span className="recall-position">{recallLast?.solved ? `${recallLast.guesses} ${recallLast.guesses===1?'attempt':'attempts'} · ${recallLast.replays} ${recallLast.replays===1?'replay':'replays'} · ${(recallLast.elapsedMs/1000).toFixed(1)}s` : 'Word skipped; not counted as solved.'}</span>
+        </div>}
+        {recallStage === 'answering' && <form className="word-entry recall-entry" onSubmit={e=>{e.preventDefault();submitRecallGuess();}}>
+          <label htmlFor="recall-input" className="sr-only">Type the word shown in symbols</label>
+          <input ref={recallInputRef} id="recall-input" value={recallInput}
+            onChange={e=>{setRecallInput(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,9));setRecallMessage('');}}
+            autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={9} placeholder="Type the word…"/>
+          <button type="submit" className="primary-action" disabled={!recallInput.trim()}>Check</button>
+        </form>}
+        {recallStage === 'answering' && <p className="recall-note" role="status">{recallMessage || `${recallGuesses} ${recallGuesses===1?'attempt':'attempts'} so far`}</p>}
+        <div className="recall-actions">
+          {recallStage !== 'feedback' ? <>
+            <button className="secondary-action" type="button" onClick={replayRecall}><RotateCcw size={17}/> Replay word</button>
+            <button className="text-action" onClick={skipRecall}>Skip word</button>
+            <button className="text-action" onClick={finishTest}>End test</button>
+          </> : <button ref={recallNextRef} className="primary-action full" onClick={nextRecall}>{recallIndex+1===recallWords.length ? 'View results' : 'Next word'} <ArrowRight size={18}/></button>}
+        </div>
+      </>}
+
+      {mode === 'test' && unit === 'recall' && phase === 'finished' && <>
+        <div className="result-hero recall-result" ref={resultRef} tabIndex={-1}
+          role="group" aria-label={`Word Recall complete. ${recallMetrics.solved} of ${recallMetrics.presented} words solved. ${recallMetrics.accuracy} percent guess accuracy.`}>
+          <Trophy size={34}/><h2>{recallMetrics.solved}/{recallMetrics.presented}</h2><p>Words solved · {recallMetrics.completionRate}% completion</p>
+        </div>
+        <div className="recall-result-grid">
+          <div><strong>{recallMetrics.accuracy}%</strong><small>Guess accuracy</small></div>
+          <div><strong>{recallMetrics.firstTryRate}%</strong><small>First try</small></div>
+          {!a11y.accuracyOnly && <>
+            <div><strong>{recallMetrics.attemptsPerSuccess}</strong><small>Attempts / success</small></div>
+            <div><strong>{recallMetrics.averageSeconds}s</strong><small>Avg. time to solve</small></div>
+            <div><strong>{recallMetrics.replays}</strong><small>Total replays</small></div>
+            <div><strong>{recallMetrics.averageReplays}</strong><small>Replays / word</small></div>
+          </>}
+        </div>
+        <p className="result-note">Guess accuracy = successful answers / all guesses. Skipped words lower completion rate. Timing includes initial playback and replays. Results are saved on this device.</p>
+        <div className="result-actions">
+          <button className="secondary-action" onClick={()=>{setPhase('ready');requestAnimationFrame(()=>startRef.current?.focus());}}>Change settings</button>
+          <button className="primary-action" onClick={beginTest}>Try again <ArrowRight size={17}/></button>
+        </div>
+      </>}
+
+      {mode === 'test' && unit !== 'recall' && phase === 'finished' && <>
         <div className="result-hero" ref={resultRef} tabIndex={-1} role="group" aria-label={`Test complete. ${metrics.accuracy} percent accuracy. ${metrics.correct} correct of ${metrics.answered}.`}><Trophy size={40}/><h2>{metrics.accuracy}%</h2><p>{metrics.correct} correct out of {metrics.answered}</p></div>
         {!a11y.accuracyOnly && <div className="result-grid"><div><strong>{metrics.averageSeconds}s</strong><small>avg / answer</small></div><div><strong>{metrics.correctPerMinute}</strong><small>correct / min</small></div><div><strong>{metrics.charactersPerMinute}</strong><small>characters / min</small></div></div>}
         <p className="result-note">Results are saved on this device. {a11y.accuracyOnly ? 'Accuracy includes mistakes.' : 'Speed measures correct answers per elapsed minute; accuracy includes mistakes.'}</p>
@@ -422,7 +610,7 @@ function App() {
     <dialog ref={dialogRef} className="modal" aria-labelledby="settings-title" onCancel={e => {e.preventDefault();setSettings(false);}} onClick={e => {if(e.target === e.currentTarget) {const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setSettings(false);}}}><div className="modal-top"><h2 id="settings-title">Settings & progress</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Close"><X size={18}/></button></div>
       <p>All learning data is saved locally. No account or backend is required.</p>
       <p><strong>{totalMastered} mastered</strong> in {course.name} · {pastSessions.length} saved tests</p>
-      {latest && <p>Most recent: {latest.unit}, {latest.direction} · {latest.metrics.accuracy}% accuracy{!a11y.accuracyOnly && ` · ${latest.metrics.averageSeconds}s average`}.</p>}
+      {latest && <p>Most recent: {latest.unit === 'recall' ? 'Word Recall' : latest.unit}, {latest.direction} · {latest.wordRecall ? `${latest.wordRecall.metrics.solved} words solved · ${latest.wordRecall.metrics.accuracy}% guess accuracy · ${latest.wordRecall.metrics.replays} replays` : `${latest.metrics.accuracy}% accuracy${a11y.accuracyOnly ? '' : ` · ${latest.metrics.averageSeconds}s average`}`}.</p>}
       <p className="small-print">ASL covers fingerspelling, not ASL grammar or vocabulary. Braille is a visual introduction and does not replace tactile reading. Test word lists omit moving ASL letters J and Z.</p>
       <fieldset className="accessibility-settings"><legend>Accessibility</legend>
         {([['contrast','Enhanced contrast'],['large','Larger text and controls'],['reduceMotion','Reduce motion'],['untimed','Untimed tests only'],['accuracyOnly','Show accuracy only']] as const).map(([key,label]) => <label className="setting-check" key={key}><input type="checkbox" checked={a11y[key]} onChange={e=>updateAccessibility(key,e.target.checked)}/>{label}</label>)}
