@@ -1,10 +1,12 @@
 import type { CourseId } from '../data/courses';
 import type { TestDirection, TestLength, TestUnit, Metrics } from './practice';
+import type { RecallDifficulty, RecallCount, RecallMetrics, RecallResult } from './wordRecall';
 export interface CardProgress { seen: number; correct: number; again: number; last: number; mastered: boolean; }
 export type Progress = Record<string, CardProgress>;
 export interface Session {
   id: number; course: CourseId; unit: TestUnit; direction: TestDirection;
   length: TestLength; metrics: Metrics;
+  wordRecall?: { difficulty: RecallDifficulty; count: RecallCount; metrics: RecallMetrics; results: RecallResult[] };
 }
 export interface AccessibilityPreferences { contrast: boolean; large: boolean; reduceMotion: boolean; untimed: boolean; accuracyOnly: boolean; wpm: number; volume: number; }
 export const defaultAccessibility: AccessibilityPreferences = {contrast:false,large:false,reduceMotion:false,untimed:false,accuracyOnly:false,wpm:18,volume:100};

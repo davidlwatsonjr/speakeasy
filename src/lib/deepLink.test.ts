@@ -24,6 +24,13 @@ describe('deep links', () => {
     expect(link).toMatchObject({mode:'test',unit:'word',direction:'encode',length:'180'});
     expect(parseDeepLink(formatDeepLink(link))).toEqual(link);
   });
+  it('roundtrips word recall settings for every course', () => {
+    for(const course of ['asl','braille','morse']) {
+      const route=parseDeepLink(`?course=${course}&mode=test&unit=recall&difficulty=hard&count=20`);
+      expect(route).toMatchObject({mode:'test',unit:'recall',difficulty:'hard',wordCount:20});
+      expect(parseDeepLink(formatDeepLink(route))).toEqual(route);
+    }
+  });
   it('supports reverse typing only for courses with decoders', () => {
     expect(parseDeepLink('?course=braille&mode=type&direction=decode').typeReverse).toBe(true);
     expect(parseDeepLink('?course=asl&mode=type&direction=decode').typeReverse).toBe(false);

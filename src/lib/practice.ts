@@ -1,6 +1,6 @@
 import { brailleFor, courseById, morseMap, unicodeBraille, type CourseId, type SymbolCard } from '../data/courses';
 
-export type TestUnit = 'letter' | 'word';
+export type TestUnit = 'letter' | 'word' | 'recall';
 export type TestDirection = 'decode' | 'encode';
 export type TestLength = '10' | '60' | '180';
 export interface Question {
@@ -106,6 +106,7 @@ export function cardsFor(courseId: CourseId, text: string): SymbolCard[] {
 }
 
 export function generateQuestions(courseId: CourseId, unit: TestUnit, direction: TestDirection, amount = 120, random: () => number = Math.random): Question[] {
+  if (unit === 'recall') return []; // Word Recall has its own sequential presentation engine.
   const values = unit === 'letter'
     ? courseById[courseId].cards.filter(c => c.group === 'letters' && (courseId !== 'asl' || !c.motion)).map(c => c.label)
     : wordBank;

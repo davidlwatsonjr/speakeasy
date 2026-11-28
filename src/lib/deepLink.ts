@@ -1,5 +1,6 @@
 import { courseById, type CourseId, type Group } from '../data/courses';
 import type { TestDirection, TestLength, TestUnit } from './practice';
+import type { RecallDifficulty, RecallCount } from './wordRecall';
 
 export type Mode = 'study' | 'test' | 'type';
 export type DeckFilter = Group | 'all' | 'starred' | 'review';
@@ -13,6 +14,8 @@ export interface DeepLink {
   direction: TestDirection;
   length: TestLength;
   typeReverse: boolean;
+  difficulty: RecallDifficulty;
+  wordCount: RecallCount;
 }
 
 function pick<T extends string>(value: string | null, values: readonly T[], fallback: T): T {
@@ -37,10 +40,12 @@ export function parseDeepLink(search: string, fallbackCourse: CourseId = 'asl'):
     course, mode, filter,
     card: selected && !isPersonalDeck(filter) ? selected.label : undefined,
     reverse: mode === 'study' && params.get('reverse') === '1',
-    unit: pick(params.get('unit'), ['letter','word'], 'letter'),
+    unit: pick(params.get('unit'), ['letter','word','recall'], 'letter'),
     direction: pick(params.get('direction'), ['decode','encode'], 'decode'),
     length: pick(params.get('length'), ['10','60','180'], '10'),
     typeReverse: mode === 'type' && course !== 'asl' && params.get('direction') === 'decode',
+    difficulty: pick(params.get('difficulty'), ['easy','normal','hard','expert'], 'normal'),
+    wordCount: (pick(params.get('count'), ['5','10','20'], '10') === '5' ? 5 : params.get('count') === '20' ? 20 : 10) as RecallCount,
   };
 }
 export function formatDeepLink(route: DeepLink): string {
@@ -51,8 +56,13 @@ export function formatDeepLink(route: DeepLink): string {
     if (route.reverse) params.set('reverse','1');
   } else if (route.mode === 'test') {
     params.set('unit',route.unit);
-    params.set('direction',route.direction);
-    params.set('length',route.length);
+    if (route.unit === 'recall') {
+      params.set('difficulty',route.difficulty);
+      params.set('count',String(route.wordCount));
+    } else {
+      params.set('direction',route.direction);
+      params.set('length',route.length);
+    }
   } else if (route.course !== 'asl') {
     params.set('direction',route.typeReverse ? 'decode' : 'encode');
   }
