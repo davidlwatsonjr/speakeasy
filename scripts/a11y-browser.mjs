@@ -43,6 +43,54 @@ try {
     await page.getByRole('button',{name:'Next',exact:true}).click();
     assert.match(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')||''),/Question 2/);
   }
+
+  // Word Recall is a full keyboard-operated quiz with timed symbol-only prompts.
+  // Fix Math.random so reloading the link produces the same selected word.
+  await page.addInitScript(() => { Math.random = () => 0.42; });
+  for (const course of ['asl','braille','morse']) {
+    const link=ORIGIN+'/?course='+course+'&mode=test&unit=recall&difficulty=expert&count=5';
+    await page.goto(link);
+    await page.getByRole('combobox',{name:'Content'}).waitFor();
+    await audit(course+'/word-recall-ready');
+    assert.match(await page.getByRole('combobox',{name:'Difficulty'}).inputValue(),/expert/);
+    await page.getByRole('button',{name:'Start test'}).click();
+    await page.getByRole('group',{name:/Playing word, symbol/}).waitFor();
+    assert.equal(await page.locator('.recall-symbol .symbol-visual').count(),1);
+    assert.equal(await page.locator('#recall-input').count(),0,'Cannot type while word is showing');
+    await audit(course+'/word-recall-showing');
+    await page.getByRole('button',{name:'Replay word'}).click();
+    await page.getByRole('textbox',{name:'Type the word shown in symbols'}).waitFor({timeout:15000});
+    assert.equal(await page.locator('.recall-symbol').count(),0,'Last letter must be fully hidden before text input');
+    await audit(course+'/word-recall-answering');
+    await page.getByRole('button',{name:'Skip word'}).click();
+    const expected=(await page.locator('.recall-correct-word').innerText()).trim();
+    assert.match(expected,/^[A-Z]{6,9}$/);
+    await audit(course+'/word-recall-skipped');
+
+    // Start the same deterministic session again. Wrong guesses must not
+    // reveal the answer; successes must record attempts and replays.
+    await page.goto(link);
+    await page.getByRole('button',{name:'Start test'}).click();
+    await page.getByRole('button',{name:'Replay word'}).click();
+    const input=page.getByRole('textbox',{name:'Type the word shown in symbols'});
+    await input.waitFor({timeout:15000});
+    await input.fill(expected==='QQQQQQQQQ'?'ZZZZZZZZZ':'QQQQQQQQQ');
+    await page.getByRole('button',{name:'Check'}).click();
+    assert.ok(await page.getByText('Not quite. Try again or replay the word.').isVisible());
+    assert.equal(await page.locator('.recall-correct-word').count(),0,'Do not leak the answer on a wrong guess');
+    await input.fill(expected);
+    await page.getByRole('button',{name:'Check'}).click();
+    await page.getByText('Correct',{exact:true}).waitFor();
+    await audit(course+'/word-recall-success');
+    await page.getByRole('button',{name:'Next word'}).click();
+    await page.getByRole('button',{name:'End test'}).click();
+    await page.locator('.recall-result-grid').waitFor();
+    await audit(course+'/word-recall-results');
+    await page.waitForFunction((course) => {
+      const sessions=JSON.parse(localStorage.getItem('speakeasy:state:v1')||'{}').sessions||[];
+      return sessions.some(s=>s.course===course&&s.wordRecall?.metrics.solved===1&&s.wordRecall?.results?.[0]?.guesses===2&&s.wordRecall?.results?.[0]?.replays===1);
+    },course);
+  }
   await page.goto(ORIGIN+'/?course=asl&mode=study');
   await page.getByRole('tab',{name:'Study',exact:true}).focus();
   await page.keyboard.press('ArrowRight');
