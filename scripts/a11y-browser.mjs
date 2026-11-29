@@ -54,7 +54,7 @@ try {
     await page.goto(link);
     await page.getByRole('button',{name:/Content: Word Recall/}).waitFor();
     await audit(course+'/word-recall-ready');
-    assert.match(await page.getByRole('button',{name:/Difficulty: Expert/}).getAttribute('aria-label')||'',/Expert/);
+    assert.match(await page.getByRole('button',{name:/Difficulty: Expert/}).innerText(),/Expert/);
     await page.getByRole('button',{name:'Start test'}).click();
     await page.getByRole('group',{name:/Playing word, symbol/}).waitFor();
     assert.equal(await page.locator('.recall-symbol .symbol-visual').count(),1);
