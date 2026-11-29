@@ -19,7 +19,7 @@ try {
   for(const course of ['asl','braille','morse']){
     for(const mode of ['study','test','type']){
       await page.goto(ORIGIN+'/?course='+course+'&mode='+mode);
-      await page.getByRole('tab',{name:mode[0].toUpperCase()+mode.slice(1),exact:true}).waitFor();
+      await page.getByRole('button',{name:new RegExp('Mode: '+mode[0].toUpperCase()+mode.slice(1))}).waitFor();
       await audit(course+'/'+mode);
       if(mode==='study'){
         const card=page.locator('button.study-card');
@@ -27,7 +27,9 @@ try {
         await page.getByRole('button',{name:/tap to reveal/i}).click();
         assert.ok(await card.getByText('ANSWER',{exact:true}).isVisible());
         await audit(course+'/study-revealed');
-        await page.getByRole('button',{name:'Reverse',exact:true}).click();
+        await page.getByRole('button',{name:'Settings'}).click();
+        await page.getByLabel('Reverse flashcards').check();
+        await page.getByRole('button',{name:'Close'}).click();
         assert.ok(await card.getByText('TAP TO REVEAL',{exact:true}).isVisible());
         await audit(course+'/study-reversed');
         await card.click();
@@ -50,9 +52,9 @@ try {
   for (const course of ['asl','braille','morse']) {
     const link=ORIGIN+'/?course='+course+'&mode=test&unit=recall&difficulty=expert&count=5';
     await page.goto(link);
-    await page.getByRole('combobox',{name:'Content'}).waitFor();
+    await page.getByRole('button',{name:/Content: Word Recall/}).waitFor();
     await audit(course+'/word-recall-ready');
-    assert.match(await page.getByRole('combobox',{name:'Difficulty'}).inputValue(),/expert/);
+    assert.match(await page.getByRole('button',{name:/Difficulty: Expert/}).getAttribute('aria-label')||'',/Expert/);
     await page.getByRole('button',{name:'Start test'}).click();
     await page.getByRole('group',{name:/Playing word, symbol/}).waitFor();
     assert.equal(await page.locator('.recall-symbol .symbol-visual').count(),1);
@@ -92,11 +94,15 @@ try {
     },course);
   }
   await page.goto(ORIGIN+'/?course=asl&mode=study');
-  await page.getByRole('tab',{name:'Study',exact:true}).focus();
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.getByRole('tab',{name:'Test',exact:true}).getAttribute('aria-selected'),'true');
-  await page.keyboard.press('End');
-  assert.equal(await page.getByRole('tab',{name:'Type',exact:true}).getAttribute('aria-selected'),'true');
+  await page.getByRole('button',{name:/Mode: Study/}).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.getByRole('option',{name:'Test',exact:true}).click();
+  await page.getByRole('button',{name:/Mode: Test/}).waitFor();
+  await page.getByRole('button',{name:/Mode: Test/}).click();
+  await page.getByRole('option',{name:'Type',exact:true}).click();
+  await page.getByRole('button',{name:/Mode: Type/}).waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'free-input');
+  assert.equal(await page.locator('#free-input').evaluate(e=>(e as HTMLTextAreaElement).selectionStart),0);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('dialog').waitFor();
   assert.equal(await page.evaluate(()=>document.querySelector('dialog').open),true);
@@ -111,12 +117,46 @@ try {
   await page.setViewportSize({width:320,height:568});
   for(const mode of ['study','test','type']){
     await page.goto(ORIGIN+'/?course=braille&mode='+mode+'&direction=decode');
-    await page.getByRole('tab',{name:mode[0].toUpperCase()+mode.slice(1),exact:true}).waitFor();
+    await page.getByRole('button',{name:new RegExp('Mode: '+mode[0].toUpperCase()+mode.slice(1))}).waitFor();
     const result=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,large:document.querySelector('.app')?.classList.contains('large-controls')}));
     assert.ok(result.large,'Preferences must survive navigation');
     assert.ok(result.width<=result.viewport+1,'Horizontal overflow: '+mode+' '+JSON.stringify(result));
     await audit('320px enhanced '+mode);
   }
+  // Language multi-select: check all, then two systems, then one.
+  await page.goto(ORIGIN+'/?course=asl&mode=study');
+  const language=page.getByRole('button',{name:/Languages:/});
+  await language.click();
+  await page.getByRole('option',{name:'All languages'}).click();
+  await page.getByRole('button',{name:'Done'}).click();
+  await page.locator('.combined-row').first().waitFor();
+  assert.equal(await page.locator('.combined-row').count(),3);
+  await audit('multilingual/study-all');
+  await language.click();
+  await page.getByRole('option',{name:'ASL',exact:true}).click();
+  await page.getByRole('button',{name:'Done'}).click();
+  assert.equal(await page.locator('.combined-row').count(),2);
+  await page.getByRole('button',{name:/Mode: Study/}).click();
+  await page.getByRole('option',{name:'Type',exact:true}).click();
+  assert.equal(await page.locator('.type-language').count(),2);
+  const typed=page.getByRole('textbox',{name:'Your text'});
+  await typed.fill('HELLO');
+  assert.equal(await page.locator('.type-language').count(),2);
+  assert.equal(await page.locator('.segmented').count(),0);
+  await audit('multilingual/type-pair');
+  await page.getByRole('button',{name:/Mode: Type/}).click();
+  await page.getByRole('option',{name:'Test',exact:true}).click();
+  await page.getByRole('button',{name:/Content:/}).click();
+  await page.getByRole('option',{name:'Word Recall'}).click();
+  await page.getByRole('button',{name:/Content: Word Recall/}).waitFor();
+  await page.getByRole('button',{name:'Start test'}).click();
+  await page.getByRole('group',{name:/Playing word/}).waitFor();
+  assert.equal(await page.locator('.recall-symbol .combined-row').count(),2);
+  await audit('multilingual/word-recall-pair');
+  await page.goto(ORIGIN+'/?courses=asl,braille,morse&mode=type');
+  assert.equal(await page.locator('.type-language').count(),3);
+  await audit('multilingual/type-all');
+
   for(const course of ['asl','braille','morse']){await page.goto(ORIGIN+'/learn/'+course+'.html');await audit('guide/'+course);}
   if(issues.length){console.error(JSON.stringify(issues,null,2));throw new Error(issues.length+' accessibility violations found');}
   console.log('Accessibility browser checks passed: 9 views, active quizzes, keyboard navigation, settings focus, preferences, 320px reflow and all learning guides.');
