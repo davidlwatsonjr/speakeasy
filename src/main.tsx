@@ -2,7 +2,7 @@ import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/outfit/wght.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, Check, Clock3, Copy, Settings, Star, Trophy, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, Volume2, X } from 'lucide-react';
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
 import { CustomSelect } from './components/CustomSelect';
 import { languageLabel } from './lib/languageSelection';
