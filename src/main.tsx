@@ -118,7 +118,7 @@ function App() {
   const duration = Math.max(1, ((endedAt.current || Date.now()) - beganAt.current) / 1000);
   const metrics = calculateMetrics(attempts, duration);
   const testCorrect = active && answer !== null && matchesAnswer(answer, active.answer);
-  const output=translateText(course.id,input);
+  const output=selectedCourses.length===1 ? translateText(course.id,input) : selectedCourses.map(id=>`${languageLabel(id)}: ${translateText(id,input)}`).join('\n');
   const answerOptions = active?.options ?? [];
   const recallWord = recallWords[recallIndex];
   const recallMetrics = calculateRecallMetrics(recallResults);

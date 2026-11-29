@@ -101,7 +101,7 @@ try {
   await page.getByRole('button',{name:/Mode: Test/}).click();
   await page.getByRole('option',{name:'Type',exact:true}).click();
   await page.getByRole('button',{name:/Mode: Type/}).waitFor();
-  assert.equal(await page.evaluate(()=>document.activeElement?.id),'free-input');
+  await page.waitForFunction(()=>document.activeElement?.id==='free-input');
   assert.equal(await page.locator('#free-input').evaluate(e=>e.selectionStart),0);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('dialog').waitFor();
