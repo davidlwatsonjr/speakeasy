@@ -122,3 +122,50 @@
 .enhanced-contrast .combined-row,.enhanced-contrast .study-settings{background:#000;border-color:#fff}
 @media(max-width:380px){.primary-controls{gap:6px}.combined-symbols{gap:4px}.combined-row{padding:3px}.combined-content .sign-visual img{max-height:80px}.test-config{gap:4px}.test-config .custom-select__value{font-size:.7rem}}
 @media(max-height:550px){.app-header{display:flex}.primary-controls{min-height:44px}.stage{overflow:visible}.recall-symbol .combined-row{min-height:75px}}
+
+/* Compact footer and viewport-bounded, internally scrolling native dialogs. */
+.app-footer{display:flex!important;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;min-height:30px!important;padding:2px 5px;color:#bfd6e6;font-size:.75rem}
+.app-footer a{color:#9af3e7;text-underline-offset:3px;font-weight:700}
+.app-footer a:focus-visible{outline:3px solid #a5fff0;outline-offset:2px}
+.header-actions{display:flex;align-items:center;gap:7px}
+.modal[open]{display:flex;flex-direction:column;overflow:hidden;position:fixed;
+  inset:auto;margin:auto;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(460px,calc(100vw - 24px));max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+  padding:0;gap:0;box-sizing:border-box}
+.modal-top{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px 10px;border-bottom:1px solid #48657a}
+.modal-top h2{margin:0}
+.modal-scroll{min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:14px 17px 17px;flex:1 1 auto}
+.settings-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px 12px 0;flex:0 0 auto}
+.settings-tabs button{min-height:45px;background:#213d52;color:#bfd4e3;border:1px solid #52738b;border-radius:8px 8px 0 0;padding:7px 5px;font-weight:750;font-size:.84rem}
+.settings-tabs button[aria-selected=true]{background:#29554e;border-color:#98dfd3;color:#fff;box-shadow:inset 0 -3px #98dfd3}
+.settings-tabs button:focus-visible{outline:3px solid #a4ffed;outline-offset:-3px}
+.settings-section{display:grid;gap:11px;align-content:start}
+.settings-section .custom-select{width:100%;--dropdown-bg:#1d3c50}
+.settings-section input[type=range]{width:100%;min-height:44px;accent-color:#7ce5d7}
+.settings-section .learning-links{padding-top:8px;border-top:1px solid #3a6074;display:flex;flex-wrap:wrap;gap:10px}
+.progress-content h3{margin:17px 0 7px;color:#fff;font-size:.94rem}
+.progress-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.progress-summary>div{border:1px solid #4a7184;background:#1c3b4f;border-radius:9px;padding:13px 8px;display:flex;flex-direction:column;text-align:center;gap:5px}
+.progress-summary strong{font-size:1.45rem;color:#fff}.progress-summary span{font-size:.76rem;color:#c8dbe8}
+.progress-courses{display:grid;gap:10px}
+.progress-course{display:grid;gap:6px}
+.progress-course>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.progress-course strong{color:#fff}.progress-course span{font-size:.78rem;color:#bfd3e1}
+.progress-track{height:9px;overflow:hidden;border-radius:10px;border:1px solid #7290a6;background:#20384a}
+.progress-track>span{display:block;height:100%;background:#83e3d5}
+.progress-history{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.progress-history li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 10px;border:1px solid #41627b;border-radius:9px}
+.progress-history li>div{display:grid;gap:4px}
+.progress-history li>span{font-size:.78rem;color:#cce0ed}
+.progress-history li strong{color:#fff}
+.progress-history li div span{color:#b6d0e3;font-size:.75rem}
+.progress-empty{margin:0 0 12px}
+.progress-dialog .danger-button{width:100%;margin-top:18px;min-height:44px}
+.enhanced-contrast .progress-summary>div,.enhanced-contrast .progress-history li{background:#000;border-color:#fff}
+@media(max-height:600px){
+  .modal[open]{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}
+  .modal-top{padding:8px 12px}.settings-tabs{padding-top:4px}.settings-tabs button{min-height:40px}
+  .app-footer{min-height:24px!important}
+}
+@media(max-width:350px){.settings-tabs button{font-size:.75rem}.modal-scroll{padding:10px}.modal-top{padding:12px}.progress-summary strong{font-size:1.15rem}}

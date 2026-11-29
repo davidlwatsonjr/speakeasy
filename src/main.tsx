@@ -86,8 +86,12 @@ function App() {
   const typeRef=useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'study'|'audio'|'accessibility'>('study');
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const progressDialogRef = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
+  const progressTrigger = useRef<HTMLButtonElement>(null);
   const promptRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -115,6 +119,12 @@ function App() {
   const current = deck.length ? deck[((deckIndex % deck.length) + deck.length) % deck.length] : undefined;
   const pastSessions = prefs.sessions.filter(s => s.course === course.id);
   const latest = pastSessions[pastSessions.length - 1];
+  const recentSessions = prefs.sessions.slice(-10).reverse();
+  const progressByLanguage = courses.map(item => ({
+    ...item,
+    mastered: item.cards.filter(card => card.group === 'letters' && prefs.progress[card.id]?.mastered).length,
+    practiced: item.cards.filter(card => card.group === 'letters' && (prefs.progress[card.id]?.seen ?? 0) > 0).length
+  }));
   const duration = Math.max(1, ((endedAt.current || Date.now()) - beganAt.current) / 1000);
   const metrics = calculateMetrics(attempts, duration);
   const testCorrect = active && answer !== null && matchesAnswer(answer, active.answer);
@@ -154,7 +164,7 @@ function App() {
       setRandomDeck(false); setDeckIndex(cardIndex(route)); setRevealed(false);
       setUnit(route.unit); setDirection(route.direction); setLength(route.length);
       setRecallDifficulty(route.difficulty); setRecallCount(route.wordCount);
-      setInput('HELLO WORLD');setSettings(false);
+      setInput('HELLO WORLD');setSettings(false);setProgressOpen(false);
     };
     window.addEventListener('popstate', restoreLink);
     return () => window.removeEventListener('popstate', restoreLink);
@@ -163,10 +173,10 @@ function App() {
     if(import.meta.env.PROD && 'serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js').catch(console.warn);
   },[]);
   useEffect(()=>{
-    if(mode!=='type'||settings)return;
+    if(mode!=='type'||settings||progressOpen)return;
     const frame=requestAnimationFrame(()=>{typeRef.current?.focus();typeRef.current?.select();});
     return()=>cancelAnimationFrame(frame);
-  },[mode,selectedCourses.join(','),settings]);
+  },[mode,selectedCourses.join(','),settings,progressOpen]);
 
   useEffect(() => {
     if (phase !== 'running' || unit === 'recall' || effectiveLength === '10') return;
@@ -201,7 +211,7 @@ function App() {
   }, [phase, attempts, recallResults, recallDifficulty, recallCount, effectiveLength, unit, direction]);
 
   useEffect(() => {
-    if (mode !== 'test' || unit !== 'recall' || phase !== 'running' || recallStage !== 'showing' || !recallWord || settings) return;
+    if (mode !== 'test' || unit !== 'recall' || phase !== 'running' || recallStage !== 'showing' || !recallWord || settings || progressOpen) return;
     let position = 0;
     setRecallLetter(0);
     if (prefs.audioEnabled) void playMorse(recallWord[0],a11y.wpm,a11y.volume);
@@ -218,19 +228,25 @@ function App() {
       }
     },recallLevels[recallDifficulty].milliseconds);
     return () => {window.clearInterval(timer);stopMorse();};
-  }, [mode, unit, phase, recallStage, recallWord, recallPlayToken, recallDifficulty, prefs.audioEnabled, a11y.wpm, a11y.volume, settings]);
+  }, [mode, unit, phase, recallStage, recallWord, recallPlayToken, recallDifficulty, prefs.audioEnabled, a11y.wpm, a11y.volume, settings, progressOpen]);
   useEffect(() => {
-    if (mode === 'test' && unit === 'recall' && phase === 'running' && !settings) {
+    if (mode === 'test' && unit === 'recall' && phase === 'running' && !settings && !progressOpen) {
       if (recallStage === 'answering') recallInputRef.current?.focus();
       if (recallStage === 'feedback') recallNextRef.current?.focus();
     }
-  }, [mode, unit, phase, recallStage, settings]);
+  }, [mode, unit, phase, recallStage, settings, progressOpen]);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (settings && !dialog.open) dialog.showModal();
     if (!settings && dialog.open) { stopMorse(); dialog.close(); settingsTrigger.current?.focus(); }
   }, [settings]);
+  useEffect(() => {
+    const dialog = progressDialogRef.current;
+    if (!dialog) return;
+    if (progressOpen && !dialog.open) dialog.showModal();
+    if (!progressOpen && dialog.open) { dialog.close(); progressTrigger.current?.focus(); }
+  }, [progressOpen]);
   useEffect(() => {
     if (mode !== 'test' || settings) return;
     if (phase === 'running' && unit !== 'recall') { if (answer !== null) nextRef.current?.focus(); else promptRef.current?.focus(); }
@@ -243,6 +259,11 @@ function App() {
     setRecallWords([]); setRecallIndex(0); setRecallStage('showing'); setRecallLetter(0);
     setRecallInput(''); setRecallGuesses(0); setRecallReplays(0);
     setRecallResults([]); setRecallMessage(''); recallStartedAt.current = 0;
+  }
+  function openSettings() { setSettingsTab('study');setProgressOpen(false);setSettings(true); }
+  function openProgress() { setSettings(false);setProgressOpen(true); }
+  function switchSettingsTab(tab:'study'|'audio'|'accessibility') {
+    setSettingsTab(tab);
   }
   function switchCourses(next:CourseId[]) {
     if(next.join(',')===selectedCourses.join(','))return;
@@ -364,8 +385,12 @@ function App() {
     <span className="sr-only" role="status">{notice}</span>
     <header className="app-header">
       <div className="identity"><img src="/icons/icon-192.png" alt=""/><strong>Speak<em>Easy</em></strong></div>
-      <button ref={settingsTrigger} className="icon-button" onClick={()=>setSettings(true)}
-        aria-label="Settings" aria-haspopup="dialog" title="Settings"><Settings size={21}/></button>
+      <div className="header-actions">
+        <button ref={progressTrigger} className="icon-button" onClick={openProgress}
+          aria-label="Progress" aria-haspopup="dialog" title="Progress"><Trophy size={20}/></button>
+        <button ref={settingsTrigger} className="icon-button" onClick={openSettings}
+          aria-label="Settings" aria-haspopup="dialog" title="Settings"><Settings size={21}/></button>
+      </div>
     </header>
     <nav className="primary-controls" aria-label="Learning controls">
       <CustomSelect label="Languages" multiple value={selectedCourses} onChange={next=>switchCourses(next as CourseId[])}
@@ -543,36 +568,97 @@ function App() {
       </>}
       </div>
     </main>
-    <dialog ref={dialogRef} className="modal" aria-labelledby="settings-title" onCancel={e => {e.preventDefault();setSettings(false);}} onClick={e => {if(e.target === e.currentTarget) {const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setSettings(false);}}}><div className="modal-top"><h2 id="settings-title">Settings & progress</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Close"><X size={18}/></button></div>
-      
-      <p><strong>{totalMastered}/{totalCards}</strong> letters mastered · {pastSessions.length} saved tests</p>
-      {latest && <p>Most recent: {latest.unit === 'recall' ? 'Word Recall' : latest.unit}, {latest.direction} · {latest.wordRecall ? `${latest.wordRecall.metrics.solved} words solved · ${latest.wordRecall.metrics.accuracy}% guess accuracy · ${latest.wordRecall.metrics.replays} replays` : `${latest.metrics.accuracy}% accuracy${a11y.accuracyOnly ? '' : ` · ${latest.metrics.averageSeconds}s average`}`}.</p>}
-      
-      <fieldset className="study-settings"><legend>Study</legend>
-        <CustomSelect label="Study set" value={filter} onChange={v=>switchFilter(v as DeckFilter)}
-          options={[
-            {value:'letters',label:'Letters'},
-            ...(selectedCourses.length===1&&course.id!=='asl'?[{value:'numbers',label:'Numbers'}]:[]),
-            ...(selectedCourses.length===1&&course.id==='morse'?[{value:'punctuation',label:'Punctuation'}]:[]),
-            ...(selectedCourses.length===1?[{value:'all',label:'All symbols'}]:[]),
-            {value:'starred',label:'Favorites'},{value:'review',label:'Review'}
-          ]}/>
-        <label className="setting-check"><input type="checkbox" checked={reverse} onChange={e=>{setReverse(e.target.checked);setRevealed(false);}}/>Reverse flashcards</label>
-        <label className="setting-check"><input type="checkbox" checked={randomDeck} onChange={e=>{setRandomDeck(e.target.checked);setDeckIndex(0);setRevealed(false);}}/>Shuffle flashcards</label>
-      </fieldset>
-      <label className="setting-check"><input type="checkbox" checked={prefs.audioEnabled} onChange={e=>{if(!e.target.checked)stopMorse();setPrefs(p=>({...p,audioEnabled:e.target.checked}));}}/>Play Morse audio</label>
-      <fieldset className="accessibility-settings"><legend>Accessibility</legend>
-        {([['contrast','Enhanced contrast'],['large','Larger text and controls'],['reduceMotion','Reduce motion'],['untimed','Untimed tests only'],['accuracyOnly','Show accuracy only']] as const).map(([key,label]) => <label className="setting-check" key={key}><input type="checkbox" checked={a11y[key]} onChange={e=>updateAccessibility(key,e.target.checked)}/>{label}</label>)}
-        <label htmlFor="morse-wpm">Morse playback speed: {a11y.wpm} WPM</label><input id="morse-wpm" type="range" min={5} max={30} value={a11y.wpm} onChange={e=>updateAccessibility('wpm',Number(e.target.value))}/>
-        <label htmlFor="morse-volume">Morse volume: {a11y.volume}%</label><input id="morse-volume" type="range" min={0} max={100} value={a11y.volume} onChange={e=>updateAccessibility('volume',Number(e.target.value))}/>
-        <button className="secondary-action" onClick={()=>void speak('SOS')}>Preview Morse audio</button>
-      </fieldset>
-      <nav className="learning-links" aria-label="Learning guides">
-        <a href="/learn/asl.html">ASL alphabet guide</a>
-        <a href="/learn/braille.html">Braille alphabet guide</a>
-        <a href="/learn/morse.html">Morse code guide</a>
-      </nav>
-      <button className="danger-button" onClick={clearData}>Delete saved progress</button>
+    <footer className="app-footer">
+      <span>SpeakEasy</span>
+      <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a>
+    </footer>
+    <dialog ref={dialogRef} className="modal settings-dialog" aria-labelledby="settings-title"
+      onCancel={e=>{e.preventDefault();setSettings(false);}}>
+      <div className="modal-top">
+        <h2 id="settings-title">Settings</h2>
+        <button className="icon-button" onClick={()=>setSettings(false)} aria-label="Close"><X size={18}/></button>
+      </div>
+      <div className="settings-tabs" role="tablist" aria-label="Settings categories"
+        onKeyDown={e=>{
+          const tabs:('study'|'audio'|'accessibility')[]=['study','audio','accessibility'];
+          const index=tabs.indexOf(settingsTab);
+          const next=e.key==='ArrowRight'?(index+1)%tabs.length:e.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:-1;
+          if(next>=0){e.preventDefault();switchSettingsTab(tabs[next]);requestAnimationFrame(()=>document.getElementById('settings-tab-'+tabs[next])?.focus());}
+        }}>
+        {(['study','audio','accessibility'] as const).map(tab=><button key={tab} type="button"
+          id={'settings-tab-'+tab} role="tab" aria-controls={'settings-panel-'+tab}
+          aria-selected={settingsTab===tab} tabIndex={settingsTab===tab?0:-1}
+          onClick={()=>switchSettingsTab(tab)}>
+          {tab==='study'?'Study':tab==='audio'?'Audio':'Accessibility'}
+        </button>)}
+      </div>
+      <div className="modal-scroll" id={'settings-panel-'+settingsTab} role="tabpanel"
+        aria-labelledby={'settings-tab-'+settingsTab} tabIndex={0}>
+        {settingsTab==='study'&&<div className="settings-section">
+          <CustomSelect label="Study set" value={filter} onChange={v=>switchFilter(v as DeckFilter)}
+            options={[
+              {value:'letters',label:'Letters'},
+              ...(selectedCourses.length===1&&course.id!=='asl'?[{value:'numbers',label:'Numbers'}]:[]),
+              ...(selectedCourses.length===1&&course.id==='morse'?[{value:'punctuation',label:'Punctuation'}]:[]),
+              ...(selectedCourses.length===1?[{value:'all',label:'All symbols'}]:[]),
+              {value:'starred',label:'Favorites'},{value:'review',label:'Review'}
+            ]}/>
+          <label className="setting-check"><input type="checkbox" checked={reverse} onChange={e=>{setReverse(e.target.checked);setRevealed(false);}}/>Reverse flashcards</label>
+          <label className="setting-check"><input type="checkbox" checked={randomDeck} onChange={e=>{setRandomDeck(e.target.checked);setDeckIndex(0);setRevealed(false);}}/>Shuffle flashcards</label>
+          <nav className="learning-links" aria-label="Learning guides">
+            <a href="/learn/asl.html">ASL guide</a>
+            <a href="/learn/braille.html">Braille guide</a>
+            <a href="/learn/morse.html">Morse guide</a>
+          </nav>
+        </div>}
+        {settingsTab==='audio'&&<div className="settings-section">
+          <label className="setting-check"><input type="checkbox" checked={prefs.audioEnabled}
+            onChange={e=>{if(!e.target.checked)stopMorse();setPrefs(p=>({...p,audioEnabled:e.target.checked}));}}/>Play Morse audio during practice</label>
+          <label htmlFor="morse-wpm">Playback speed: {a11y.wpm} WPM</label>
+          <input id="morse-wpm" type="range" min={5} max={30} value={a11y.wpm} onChange={e=>updateAccessibility('wpm',Number(e.target.value))}/>
+          <label htmlFor="morse-volume">Volume: {a11y.volume}%</label>
+          <input id="morse-volume" type="range" min={0} max={100} value={a11y.volume} onChange={e=>updateAccessibility('volume',Number(e.target.value))}/>
+          <button className="secondary-action" onClick={()=>void speak('SOS')}>Preview Morse audio</button>
+        </div>}
+        {settingsTab==='accessibility'&&<div className="settings-section">
+          {([['contrast','Enhanced contrast'],['large','Larger text and controls'],['reduceMotion','Reduce motion'],['untimed','Untimed tests only'],['accuracyOnly','Show accuracy only']] as const).map(([key,label])=>
+            <label className="setting-check" key={key}><input type="checkbox" checked={a11y[key]} onChange={e=>updateAccessibility(key,e.target.checked)}/>{label}</label>)}
+        </div>}
+      </div>
+    </dialog>
+    <dialog ref={progressDialogRef} className="modal progress-dialog" aria-labelledby="progress-title"
+      onCancel={e=>{e.preventDefault();setProgressOpen(false);}}>
+      <div className="modal-top">
+        <h2 id="progress-title">Learning progress</h2>
+        <button className="icon-button" onClick={()=>setProgressOpen(false)} aria-label="Close progress"><X size={18}/></button>
+      </div>
+      <div className="modal-scroll progress-content" tabIndex={0}>
+        <div className="progress-summary">
+          <div><strong>{totalMastered}/{totalCards}</strong><span>Selected letters mastered</span></div>
+          <div><strong>{prefs.sessions.length}</strong><span>Saved tests</span></div>
+        </div>
+        <h3>By language</h3>
+        <div className="progress-courses">
+          {progressByLanguage.map(item=><div className="progress-course" key={item.id}>
+            <div><strong>{languageLabel(item.id)}</strong><span>{item.mastered}/26 mastered · {item.practiced} practiced</span></div>
+            <div className="progress-track" role="progressbar" aria-label={languageLabel(item.id)+' letters mastered'}
+              aria-valuenow={item.mastered} aria-valuemin={0} aria-valuemax={26}>
+              <span style={{width:(item.mastered/26*100)+'%'}}/>
+            </div>
+          </div>)}
+        </div>
+        <h3>Recent tests</h3>
+        {recentSessions.length ? <ol className="progress-history">
+          {recentSessions.map(session=><li key={session.id}>
+            <div><strong>{session.wordRecall?'Word Recall':session.unit==='letter'?'Letters':'Words'}</strong>
+              <span>{(session.languages||[session.course]).map(languageLabel).join(' + ')}</span></div>
+            <span>{session.wordRecall
+              ? session.wordRecall.metrics.solved+'/'+session.wordRecall.metrics.presented+' solved · '+session.wordRecall.metrics.accuracy+'% guess accuracy'
+              : session.metrics.accuracy+'% accuracy'}</span>
+          </li>)}
+        </ol> : <p className="progress-empty">No completed tests yet.</p>}
+        <button className="danger-button" onClick={clearData}>Delete saved progress</button>
+      </div>
     </dialog>
   </div>;
 }

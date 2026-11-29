@@ -77,3 +77,7 @@ Under **Test → Word Recall**, choose an easy/normal/hard/expert pace and a 5-,
 ## Simplified controls and multi-language display
 
 Use the single toolbar below the header to choose one, two, or all three systems and switch between Study, Test, or Type. The language selector is an accessible custom multi-select; the mode and test configuration fields use matching custom listboxes. Multiple systems display in parallel on flashcards, standard tests, sequential Word Recall, and live encoding. Study options and optional Morse audio are in Settings. Type is encode-only; selecting Type focuses the text area and selects its content. In-app link copying and the offline-status banner have been removed without disabling deep links, local progress, or offline support.
+
+## Settings and progress dialogs
+
+A compact footer links back to https://davidlwatsonjr.com. The Settings dialog has keyboard-accessible tabs for Study, Audio and Accessibility; the separate Progress dialog reports per-language letter mastery and recent saved test results, with the optional destructive progress reset in that dialog alone. Both native dialogs constrain their height to the visual viewport and scroll internally on small screens; focus returns to the invoking header control on dismissal.
