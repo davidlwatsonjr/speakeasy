@@ -2,10 +2,12 @@ import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/outfit/wght.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Clock3, Copy, Delete, Hand, Keyboard, Link2, RotateCcw, Settings2, Shuffle, Star, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Copy, Settings, Star, Trophy, Volume2, X } from 'lucide-react';
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
-import { brailleFor, courseById, courses, translateText, unicodeBraille, type CourseId } from './data/courses';
-import { calculateMetrics, cardsFor, decodeBraille, decodeMorse, generateQuestions, matchesAnswer, shuffle, type Attempt, type Question, type TestDirection, type TestLength, type TestUnit } from './lib/practice';
+import { CustomSelect } from './components/CustomSelect';
+import { languageLabel } from './lib/languageSelection';
+import { brailleFor, courseById, courses, translateText, type CourseId } from './data/courses';
+import { calculateMetrics, cardsFor, generateQuestions, matchesAnswer, shuffle, type Attempt, type Question, type TestDirection, type TestLength, type TestUnit } from './lib/practice';
 import { playMorse, stopMorse } from './lib/audio';
 import { addSession, initialPreferences, rateCard, readPreferences, storageKey, type AccessibilityPreferences } from './lib/storage';
 import { cardIndex, formatDeepLink, parseDeepLink, type Mode, type DeckFilter } from './lib/deepLink';
@@ -26,12 +28,28 @@ function SymbolSequence({ course, text, mini = false }: { course: CourseId; text
   </div>;
 }
 
+function CombinedSymbols({languages,text,compact=false}:{languages:CourseId[];text:string;compact?:boolean}) {
+  if(languages.length===1){
+    const id=languages[0],card=text.length===1?courseById[id].cards.find(c=>c.label===text.toUpperCase()):undefined;
+    return card?<SymbolVisual course={id} card={card} compact={compact}/>:<SymbolSequence course={id} text={text} mini={compact}/>;
+  }
+  return <div className={'combined-symbols'+(compact?' combined-compact':'')} role="group" aria-label="Selected communication systems">
+    {languages.map(id=><div className="combined-row" key={id}>
+      <span className="combined-name">{languageLabel(id)}</span>
+      <div className="combined-content">
+        {text.length===1?<SymbolVisual course={id} card={courseById[id].cards.find(c=>c.label===text.toUpperCase())!} compact={compact}/>
+          :<SymbolSequence course={id} text={text} mini={compact}/>}
+      </div>
+    </div>)}
+  </div>;
+}
+
 function App() {
   const [initial] = useState(() => {
     const saved = readPreferences();
-    return {saved, route: parseDeepLink(window.location.search, saved.course)};
+    return {saved, route: parseDeepLink(window.location.search, saved.course, saved.selectedCourses)};
   });
-  const [prefs, setPrefs] = useState<ReturnType<typeof readPreferences>>(() => ({...initial.saved, course:initial.route.course}));
+  const [prefs, setPrefs] = useState<ReturnType<typeof readPreferences>>(() => ({...initial.saved, course:initial.route.course,selectedCourses:initial.route.selectedCourses}));
   const [mode, setMode] = useState<Mode>(initial.route.mode);
   const [filter, setFilter] = useState<DeckFilter>(initial.route.filter);
   const [reverse, setReverse] = useState(initial.route.reverse);
@@ -64,11 +82,9 @@ function App() {
   const recallStartedAt = useRef(0);
   const recallInputRef = useRef<HTMLInputElement>(null);
   const recallNextRef = useRef<HTMLButtonElement>(null);
-  const [input, setInput] = useState(initial.route.typeReverse ? '' : 'HELLO WORLD');
-  const [typeReverse, setTypeReverse] = useState(initial.route.typeReverse);
-  const [brailleDots, setBrailleDots] = useState<number[]>([]);
+  const [input, setInput] = useState('HELLO WORLD');
+  const typeRef=useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [settings, setSettings] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
@@ -78,16 +94,16 @@ function App() {
   const studyRef = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState('');
   const startRef = useRef<HTMLButtonElement>(null);
-  const [offlineStatus, setOfflineStatus] = useState<'preparing' | 'ready' | 'unavailable'>('preparing');
-  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const beganAt = useRef(0);
   const endedAt = useRef(0);
   const questionAt = useRef(0);
   const saveCompleted = useRef(false);
-  const course = courseById[prefs.course];
-  const cards = course.cards;
+  const selectedCourses=prefs.selectedCourses;
+  const course=courseById[selectedCourses[0]];
+  const cards=selectedCourses.length===1?course.cards:course.cards.filter(c=>c.group==='letters');
   const active = questions[questionIndex];
-  const totalMastered = cards.filter(c => prefs.progress[c.id]?.mastered).length;
+  const totalMastered=selectedCourses.reduce((n,id)=>n+courseById[id].cards.filter(c=>c.group==='letters'&&prefs.progress[c.id]?.mastered).length,0);
+  const totalCards=selectedCourses.length*26;
   const deck = useMemo(() => {
     const subset = cards.filter(card => {
       if (filter === 'starred') return prefs.starred.includes(card.id);
@@ -102,7 +118,7 @@ function App() {
   const duration = Math.max(1, ((endedAt.current || Date.now()) - beganAt.current) / 1000);
   const metrics = calculateMetrics(attempts, duration);
   const testCorrect = active && answer !== null && matchesAnswer(answer, active.answer);
-  const output = typeReverse ? (course.id === 'morse' ? decodeMorse(input) : decodeBraille(input)) : translateText(course.id, input);
+  const output=translateText(course.id,input);
   const answerOptions = active?.options ?? [];
   const recallWord = recallWords[recallIndex];
   const recallMetrics = calculateRecallMetrics(recallResults);
@@ -115,7 +131,7 @@ function App() {
     if (key === 'untimed' && value === true) { resetTest(); setLength('10'); }
     setPrefs(p => ({...p,accessibility:{...p.accessibility,[key]:value}}));
   }
-  const deepLink = formatDeepLink({course: course.id, mode, filter, card: current?.label, reverse, unit, direction, length:effectiveLength, typeReverse, difficulty:recallDifficulty, wordCount:recallCount});
+  const deepLink = formatDeepLink({course:course.id,selectedCourses,mode,filter,card:current?.label,reverse,unit,direction,length:effectiveLength,typeReverse:false,difficulty:recallDifficulty,wordCount:recallCount});
 
   useEffect(() => { try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch { /* private browsing */ } }, [prefs]);
   useEffect(() => () => stopMorse(), []);
@@ -130,55 +146,27 @@ function App() {
   }, [deepLink, course.id, mode]);
   useEffect(() => {
     const restoreLink = () => {
-      const route = parseDeepLink(window.location.search, readPreferences().course);
+      const stored=readPreferences();
+      const route=parseDeepLink(window.location.search,stored.course,stored.selectedCourses);
       resetTest();
-      setPrefs(p => ({...p, course: route.course}));
+      setPrefs(p => ({...p,course:route.course,selectedCourses:route.selectedCourses}));
       setMode(route.mode); setFilter(route.filter); setReverse(route.reverse);
       setRandomDeck(false); setDeckIndex(cardIndex(route)); setRevealed(false);
       setUnit(route.unit); setDirection(route.direction); setLength(route.length);
       setRecallDifficulty(route.difficulty); setRecallCount(route.wordCount);
-      setTypeReverse(route.typeReverse); setInput(route.typeReverse ? '' : 'HELLO WORLD');
-      setBrailleDots([]); setSettings(false);
+      setInput('HELLO WORLD');setSettings(false);
     };
     window.addEventListener('popstate', restoreLink);
     return () => window.removeEventListener('popstate', restoreLink);
   }, []);
-  useEffect(() => {
-    const updateConnection = () => setIsOnline(navigator.onLine);
-    window.addEventListener('online', updateConnection);
-    window.addEventListener('offline', updateConnection);
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
-      setOfflineStatus('unavailable');
-      return () => {
-        window.removeEventListener('online', updateConnection);
-        window.removeEventListener('offline', updateConnection);
-      };
-    }
-
-    let mounted = true;
-    const serviceWorker = navigator.serviceWorker;
-    const onControl = () => {
-      if (mounted && serviceWorker.controller) setOfflineStatus('ready');
-    };
-    serviceWorker.addEventListener('controllerchange', onControl);
-    onControl();
-    void serviceWorker.register('/sw.js')
-      .then(() => serviceWorker.ready)
-      .then(registration => {
-        if (mounted && registration.active) setOfflineStatus('ready');
-      })
-      .catch(error => {
-        console.warn('Offline installation failed', error);
-        if (mounted) setOfflineStatus('unavailable');
-      });
-
-    return () => {
-      mounted = false;
-      serviceWorker.removeEventListener('controllerchange', onControl);
-      window.removeEventListener('online', updateConnection);
-      window.removeEventListener('offline', updateConnection);
-    };
-  }, []);
+  useEffect(()=>{
+    if(import.meta.env.PROD && 'serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js').catch(console.warn);
+  },[]);
+  useEffect(()=>{
+    if(mode!=='type'||settings)return;
+    const frame=requestAnimationFrame(()=>{typeRef.current?.focus();typeRef.current?.select();});
+    return()=>cancelAnimationFrame(frame);
+  },[mode,selectedCourses.join(','),settings]);
 
   useEffect(() => {
     if (phase !== 'running' || unit === 'recall' || effectiveLength === '10') return;
@@ -201,13 +189,13 @@ function App() {
         correct:item.solved, milliseconds:item.elapsedMs, characters:item.word.length
       })),seconds);
       setPrefs(p => ({...p,sessions:addSession(p.sessions,{
-        id:Date.now(),course:p.course,unit:'recall',direction:'decode',length:'10',metrics:legacyMetrics,
+        id:Date.now(),course:p.course,languages:p.selectedCourses,unit:'recall',direction:'decode',length:'10',metrics:legacyMetrics,
         wordRecall:{difficulty:recallDifficulty,count:recallCount,metrics:summary,results:recallResults}
       })}));
     } else if (unit !== 'recall' && attempts.length) {
       const result = calculateMetrics(attempts, Math.max(1, (endedAt.current - beganAt.current) / 1000));
       setPrefs(p => ({...p, sessions: addSession(p.sessions, {
-        id: Date.now(), course: p.course, unit, direction, length:effectiveLength, metrics: result
+        id: Date.now(), course: p.course, languages:p.selectedCourses, unit, direction, length:effectiveLength, metrics: result
       })}));
     }
   }, [phase, attempts, recallResults, recallDifficulty, recallCount, effectiveLength, unit, direction]);
@@ -256,15 +244,15 @@ function App() {
     setRecallInput(''); setRecallGuesses(0); setRecallReplays(0);
     setRecallResults([]); setRecallMessage(''); recallStartedAt.current = 0;
   }
-  function switchCourse(courseId: CourseId) {
-    if (courseId === prefs.course) return;
-    resetTest(); setPrefs(p => ({...p, course: courseId}));
-    setFilter('letters'); setDeckIndex(0); setRevealed(false);
-    setInput('HELLO WORLD'); setTypeReverse(false); setBrailleDots([]);
+  function switchCourses(next:CourseId[]) {
+    if(next.join(',')===selectedCourses.join(','))return;
+    resetTest();setPrefs(p=>({...p,course:next[0],selectedCourses:next}));
+    setFilter('letters');setDeckIndex(0);setRevealed(false);
   }
   function switchMode(next: Mode) {
     if (mode === 'test' && next !== 'test') resetTest();
-    stopMorse(); setMode(next); setRevealed(false);
+    stopMorse();setMode(next);setRevealed(false);
+    if(next==='type'&&mode==='type'){typeRef.current?.focus();typeRef.current?.select();}
   }
   function switchFilter(value: DeckFilter) {
     setFilter(value); setDeckIndex(0); setRevealed(false);
@@ -275,7 +263,7 @@ function App() {
   }
   function gradeCard(correct: boolean) {
     if (!current) return;
-    setPrefs(p => ({...p, progress: rateCard(p.progress, current.id, correct)}));
+    setPrefs(p=>{let progress=p.progress;for(const id of p.selectedCourses)progress=rateCard(progress,`${id}:${current.label}`,correct);return {...p,progress};});
     moveCard(1);
     studyRef.current?.focus();
   }
@@ -314,7 +302,7 @@ function App() {
       setRecallStage('feedback'); setRecallMessage('Correct');
       setPrefs(p=>{
         let progress=p.progress;
-        for(const card of cardsFor(p.course,recallWord)) progress=rateCard(progress,card.id,true);
+        for(const id of p.selectedCourses)for(const card of cardsFor(id,recallWord))progress=rateCard(progress,card.id,true);
         return {...p,progress};
       });
       setNotice('Correct word. Choose Next word.');
@@ -345,7 +333,7 @@ function App() {
     setAttempts(a => [...a, {correct, milliseconds: measured, characters: active.answer.length}]);
     setPrefs(p => {
       let progress = p.progress;
-      for (const c of cardsFor(p.course, active.answer)) progress = rateCard(progress, c.id, correct);
+      for(const id of p.selectedCourses)for(const c of cardsFor(id,active.answer))progress=rateCard(progress,c.id,correct);
       return {...p, progress};
     });
     stopMorse();
@@ -357,27 +345,9 @@ function App() {
     questionAt.current = Date.now();
     if (prefs.audioEnabled) void speak(next.answer);
   }
-  function updateAudio() {
-    setPrefs(p => ({...p, audioEnabled: !p.audioEnabled}));
-    if (prefs.audioEnabled) stopMorse();
-    else {
-      const message = mode === 'test' && phase === 'running' ? (unit === 'recall' && recallStage === 'showing' ? recallWord?.[recallLetter] : unit === 'recall' ? undefined : active?.answer) : mode === 'study' ? current?.label : mode === 'type' ? (typeReverse ? output : input) : undefined;
-      if (message) void speak(message);
-    }
-  }
   function clearData() {
     if (!window.confirm('Delete local study progress, favorites, and test history on this device?')) return;
-    setPrefs({...initialPreferences, course: prefs.course, accessibility:a11y}); resetTest(); setSettings(false);
-  }
-  async function shareCurrentView() {
-    const url = new URL(deepLink, window.location.origin + '/').href;
-    try {
-      await navigator.clipboard.writeText(url);
-      setLinkCopied(true); setNotice('Learning link copied.');
-      window.setTimeout(() => setLinkCopied(false), 1500);
-    } catch {
-      window.prompt('Copy this SpeakEasy link:', url);
-    }
+    setPrefs({...initialPreferences,course:course.id,selectedCourses,accessibility:a11y}); resetTest(); setSettings(false);
   }
   async function copyOutput() {
     try { await navigator.clipboard.writeText(output); setCopied(true); setNotice('Output copied.'); window.setTimeout(() => setCopied(false), 1200); }
@@ -393,51 +363,33 @@ function App() {
     <a className="skip-link" href="#learning-stage">Skip to learning activity</a>
     <span className="sr-only" role="status">{notice}</span>
     <header className="app-header">
-      <div className="identity"><img src="/icons/icon-192.png" alt="" /><div><strong>Speak<em>Easy</em></strong><small>Learn a new way to communicate</small></div></div>
-      <div className="header-right"><span className="mastered" role="img" aria-label={`${totalMastered} of ${cards.length} cards mastered`}><Trophy size={15}/> {totalMastered}/{cards.length}</span><button className="icon-button" onClick={() => void shareCurrentView()} aria-label={linkCopied ? 'Link copied' : 'Copy link to current view'} title={linkCopied ? 'Link copied' : 'Copy link to current view'}>{linkCopied ? <Check size={19}/> : <Link2 size={19}/>}</button><button ref={settingsTrigger} className="icon-button" onClick={() => setSettings(true)} aria-label="Settings" aria-haspopup="dialog"><Settings2 size={19}/></button></div>
+      <div className="identity"><img src="/icons/icon-192.png" alt=""/><strong>Speak<em>Easy</em></strong></div>
+      <button ref={settingsTrigger} className="icon-button" onClick={()=>setSettings(true)}
+        aria-label="Settings" aria-haspopup="dialog" title="Settings"><Settings size={21}/></button>
     </header>
-    <nav className="course-tabs" aria-label="Select language">
-      {courses.map(c => <button key={c.id} aria-pressed={c.id === course.id} className={c.id === course.id ? 'active' : ''} onClick={() => switchCourse(c.id)}>
-        {c.id === 'asl' ? <Hand size={17}/> : c.id === 'braille' ? <span className="braille-mark">⠿</span> : <span className="morse-mark">·−</span>}{c.id === 'asl' ? 'ASL' : c.name}
-      </button>)}
-    </nav>
-    <nav className="mode-tabs" role="tablist" aria-label="Learning mode" onKeyDown={e => {
-      const modes: Mode[] = ['study','test','type'];
-      const index = modes.indexOf(mode);
-      const next = e.key === 'ArrowRight' ? modes[(index + 1) % 3] : e.key === 'ArrowLeft' ? modes[(index + 2) % 3] : e.key === 'Home' ? modes[0] : e.key === 'End' ? modes[2] : undefined;
-      if (next) { e.preventDefault(); switchMode(next); document.getElementById(`tab-${next}`)?.focus(); }
-    }}>
-      {([['study','Study',BookOpen],['test','Test',Trophy],['type','Type',Keyboard]] as const).map(([key,label,Icon]) => <button key={key} role="tab" id={`tab-${key}`} aria-controls="learning-panel" tabIndex={mode === key ? 0 : -1} aria-selected={mode === key} className={mode === key ? 'active' : ''} onClick={() => switchMode(key)}><Icon size={16}/>{label}</button>)}
+    <nav className="primary-controls" aria-label="Learning controls">
+      <CustomSelect label="Languages" multiple value={selectedCourses} onChange={next=>switchCourses(next as CourseId[])}
+        allLabel="All languages" options={courses.map(c=>({value:c.id,label:languageLabel(c.id)}))}/>
+      <CustomSelect label="Mode" value={mode} onChange={next=>switchMode(next as Mode)}
+        options={[{value:'study',label:'Study'},{value:'test',label:'Test'},{value:'type',label:'Type'}]}/>
     </nav>
     <main className="stage" id="learning-stage" tabIndex={-1}>
       <div className="learning-panel" role="tabpanel" id="learning-panel" aria-labelledby={`tab-${mode}`}>
-      <div className="stage-head">
-        <div className="stage-title"><h1>{mode === 'study' ? 'Flashcards' : mode === 'test' ? (unit === 'recall' ? 'Word Recall' : 'Test your recall') : 'Free-form typing'}</h1><small>{course.id === 'asl' ? 'ASL fingerspelling' : course.id === 'braille' ? 'Uncontracted Braille' : 'International Morse'}</small></div>
-        {<button className={prefs.audioEnabled ? 'sound-toggle on' : 'sound-toggle'} aria-pressed={prefs.audioEnabled} onClick={updateAudio} title={prefs.audioEnabled ? 'Mute Morse playback' : 'Enable Morse audio in any course'}>
-          {prefs.audioEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>} Morse {prefs.audioEnabled ? 'on' : 'off'}
-        </button>}
-      </div>
+      <div className="stage-head"><h1>{mode==='study'?'Study':mode==='test'?(unit==='recall'?'Word Recall':'Test'):'Type'}</h1></div>
 
       {mode === 'study' && <>
-        <div className="tools-row">
-          <label className="select-control"><span className="sr-only">Study set</span><select aria-label="Study set" value={filter} onChange={e => switchFilter(e.target.value as DeckFilter)}>
-            <option value="letters">A–Z</option>{course.id !== 'asl' && <option value="numbers">Numbers</option>}{course.id === 'morse' && <option value="punctuation">Punctuation</option>}
-            <option value="all">All symbols</option><option value="starred">Favorites</option><option value="review">Review</option>
-          </select><ChevronDown size={14}/></label>
-          <button className="small-tool" onClick={() => {setReverse(v => !v); setRevealed(false);}} aria-pressed={reverse}><RotateCcw size={15}/> Reverse</button>
-          <button className="small-tool" onClick={() => {setRandomDeck(v => !v); setDeckIndex(0); setRevealed(false);}} aria-pressed={randomDeck}><Shuffle size={15}/> {randomDeck ? 'Mixed' : 'Order'}</button>
-          {prefs.audioEnabled && current && <button className="small-tool study-replay" aria-label="Replay Morse" title="Replay Morse" onClick={() => void speak(current.label)}><Volume2 size={16}/></button>}
-        </div>
+
         {current ? <>
           <div className="progress-line" aria-live="polite"><span>{deckIndex % deck.length + 1} of {deck.length}</span><span>{reverse ? 'Character → symbol' : 'Symbol → character'}</span></div>
           <button ref={studyRef} className="study-card" onClick={() => setRevealed(v => !v)} onKeyDown={e => {if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {e.preventDefault();moveCard(e.key === 'ArrowLeft' ? -1 : 1);}}}>
             <span className="card-caption">{revealed ? 'ANSWER' : 'TAP TO REVEAL'}</span>
-            <div className="study-card-content">{(revealed !== reverse) ? <span className="large-character">{current.label}</span> : <SymbolVisual key={current.id} course={course.id} card={current} />}</div>
+            <div className="study-card-content">{(revealed !== reverse)?<span className="large-character">{current.label}</span>:<CombinedSymbols languages={selectedCourses} text={current.label}/>}</div>
             <span className="card-caption bottom">{revealed ? (current.motion || 'Tap to return') : 'What does this represent?'}</span>
           </button>
           <div className="study-actions">
             <button className="square-action" onClick={() => moveCard(-1)} aria-label="Previous"><ArrowLeft size={20}/></button>
             <button className={prefs.starred.includes(current.id) ? 'square-action starred' : 'square-action'} onClick={() => setPrefs(p => ({...p,starred:p.starred.includes(current.id)?p.starred.filter(id => id !== current.id):[...p.starred,current.id]}))} aria-label="Favorite" aria-pressed={prefs.starred.includes(current.id)}><Star size={19} fill={prefs.starred.includes(current.id) ? 'currentColor' : 'none'}/></button>
+            {prefs.audioEnabled&&<button className="square-action" aria-label="Replay Morse" onClick={()=>void speak(current.label)}><Volume2 size={18}/></button>}
             {revealed ? <><button className="secondary-action" onClick={() => gradeCard(false)}>Again</button><button className="primary-action" onClick={() => gradeCard(true)}><Check size={17}/> Got it</button></> : <button className="primary-action" onClick={() => {setRevealed(true);studyRef.current?.focus();}}>Reveal</button>}
             <button className="square-action" onClick={() => moveCard(1)} aria-label="Next"><ArrowRight size={20}/></button>
           </div>
@@ -446,20 +398,18 @@ function App() {
 
       {mode === 'test' && phase === 'ready' && <>
         <div className="test-config">
-          <label>Content<select value={unit} onChange={e=>{setUnit(e.target.value as TestUnit);setNotice('');}}>
-            <option value="letter">Letters</option><option value="word">Words (whole)</option>
-            <option value="recall">Word Recall (one at a time)</option>
-          </select></label>
-          {unit === 'recall' ? <>
-            <label>Difficulty<select value={recallDifficulty} onChange={e=>setRecallDifficulty(e.target.value as RecallDifficulty)}>
-              {Object.entries(recallLevels).map(([value,level])=><option key={value} value={value}>{level.label} · {(level.milliseconds/1000).toFixed(2)}s</option>)}
-            </select></label>
-            <label>Words<select value={recallCount} onChange={e=>setRecallCount(Number(e.target.value) as RecallCount)}>
-              <option value={5}>5 words</option><option value={10}>10 words</option><option value={20}>20 words</option>
-            </select></label>
-          </> : <>
-            <label>Direction<select value={direction} onChange={e => setDirection(e.target.value as TestDirection)}><option value="decode">Read symbols</option><option value="encode">Pick symbols</option></select></label>
-            <label>Session<select disabled={a11y.untimed} value={effectiveLength} onChange={e => setLength(e.target.value as TestLength)}><option value="10">10 questions (untimed)</option><option value="60">60 seconds</option><option value="180">3 minutes</option></select></label>
+          <CustomSelect label="Content" value={unit} onChange={v=>setUnit(v as TestUnit)}
+            options={[{value:'letter',label:'Letters'},{value:'word',label:'Words (whole)'},{value:'recall',label:'Word Recall'}]}/>
+          {unit==='recall'?<>
+            <CustomSelect label="Difficulty" value={recallDifficulty} onChange={v=>setRecallDifficulty(v as RecallDifficulty)}
+              options={Object.entries(recallLevels).map(([value,level])=>({value,label:level.label}))}/>
+            <CustomSelect label="Words" value={String(recallCount)} onChange={v=>setRecallCount(Number(v) as RecallCount)}
+              options={[{value:'5',label:'5 words'},{value:'10',label:'10 words'},{value:'20',label:'20 words'}]}/>
+          </>:<>
+            <CustomSelect label="Direction" value={direction} onChange={v=>setDirection(v as TestDirection)}
+              options={[{value:'decode',label:'Read symbols'},{value:'encode',label:'Pick symbols'}]}/>
+            <CustomSelect label="Session" disabled={a11y.untimed} value={effectiveLength} onChange={v=>setLength(v as TestLength)}
+              options={[{value:'10',label:'10 questions'},{value:'60',label:'60 seconds'},{value:'180',label:'3 minutes'}]}/>
           </>}
         </div>
         <div className="ready-hero"><Clock3 size={38}/><h2>Ready when you are.</h2>
@@ -473,10 +423,10 @@ function App() {
       {mode === 'test' && unit !== 'recall' && phase === 'running' && active && <>
         <div className="progress-line"><span>{unit === 'letter' ? 'LETTER' : 'WORD'} · Question {questionIndex + 1}</span><span>{effectiveLength === '10' ? `${attempts.length}/10` : `${remaining}s`}</span></div>
         <div className="meter" aria-hidden="true"><span style={{width: `${effectiveLength === '10' ? attempts.length * 10 : (Number(effectiveLength) - remaining)/Number(effectiveLength)*100}%`}}/></div>
-        <div className="question-prompt" ref={promptRef} tabIndex={-1} role="group" aria-label={`Question ${questionIndex + 1}: ${direction === 'decode' ? describeSequence(course.id,active.answer) : active.answer}. ${direction === 'decode' ? 'Identify the symbols' : 'Choose matching symbols'}`}>
+        <div className="question-prompt" ref={promptRef} tabIndex={-1} role="group" aria-label={`Question ${questionIndex + 1}: ${direction === 'decode' ? selectedCourses.map(id=>describeSequence(id,active.answer)).join('; ') : active.answer}. ${direction === 'decode' ? 'Identify the symbols' : 'Choose matching symbols'}`}>
           <small>{direction === 'decode' ? 'WHAT DOES THIS SAY?' : 'WHICH SYMBOLS MATCH?'}</small>
           <div className="question-display">{direction === 'decode'
-            ? (unit === 'letter' ? <SymbolVisual key={active.answer} course={course.id} card={cardsFor(course.id,active.answer)[0]}/> : <SymbolSequence course={course.id} text={active.answer}/>)
+            ? (unit === 'letter' ? <CombinedSymbols languages={selectedCourses} text={active.answer}/> : <CombinedSymbols languages={selectedCourses} text={active.answer}/>)
             : <span className="large-character word">{active.answer}</span>}
           </div>
           {prefs.audioEnabled && <button className="replay" onClick={() => void speak(active.answer)}><Volume2 size={16}/> Replay</button>}
@@ -485,8 +435,8 @@ function App() {
           <input aria-label="Type the word" placeholder="Type the word…" autoCapitalize="characters" autoComplete="off" spellCheck={false} disabled={answer !== null} value={typedAnswer} onChange={e => setTypedAnswer(e.target.value.toUpperCase().replace(/[^A-Z]/g,''))} maxLength={12}/>
           {answer === null && <button type="submit" className="primary-action" disabled={!typedAnswer.trim()}>Check</button>}
         </form> : <div className={unit === 'letter' ? 'options' : 'options word-options'} role="group" aria-label="Answer choices" onKeyDown={e=>{if(/^[1-4]$/.test(e.key)&&answer===null){e.preventDefault();const choice=answerOptions[Number(e.key)-1];if(choice)submitAnswer(choice);}}}>
-          {answerOptions.map((choice,index) => <button key={choice} aria-label={`Option ${index+1}: ${direction === 'encode' ? describeSequence(course.id,choice) : choice}${answer !== null ? choice === active.answer ? ', correct' : choice === answer ? ', incorrect' : '' : ''}`} disabled={answer !== null} onClick={() => submitAnswer(choice)} className={answer !== null && choice === active.answer ? 'correct' : answer === choice ? 'incorrect' : ''}>
-            {direction === 'encode' ? <SymbolSequence course={course.id} text={choice} mini={unit === 'word'}/> : choice}
+          {answerOptions.map((choice,index) => <button key={choice} aria-label={`Option ${index+1}: ${direction === 'encode' ? selectedCourses.map(id=>describeSequence(id,choice)).join('; ') : choice}${answer !== null ? choice === active.answer ? ', correct' : choice === answer ? ', incorrect' : '' : ''}`} disabled={answer !== null} onClick={() => submitAnswer(choice)} className={answer !== null && choice === active.answer ? 'correct' : answer === choice ? 'incorrect' : ''}>
+            {direction === 'encode' ? <CombinedSymbols languages={selectedCourses} text={choice} compact={unit === 'word'}/> : choice}
             {answer !== null && choice === active.answer && <Check size={16}/>} {answer === choice && choice !== active.answer && <X size={16}/>}
           </button>)}
         </div>}
@@ -508,7 +458,7 @@ function App() {
         {recallStage === 'showing' ? <div className="recall-prompt" role="group" aria-label={`Playing word, symbol ${recallLetter+1} of ${recallWord.length}`}>
           <span className="recall-caption">WATCH THE SYMBOLS</span>
           <div className="recall-symbol" key={`${recallWord}-${recallLetter}`}>
-            <SymbolVisual course={course.id} card={course.cards.find(card=>card.label===recallWord[recallLetter])!}/>
+            <CombinedSymbols languages={selectedCourses} text={recallWord[recallLetter]}/>
           </div>
           <span className="recall-position">Symbol {recallLetter+1} of {recallWord.length}</span>
         </div> : recallStage === 'answering' ? <div className="recall-prompt recall-answer-prompt">
@@ -566,59 +516,57 @@ function App() {
         <div className="result-actions"><button className="secondary-action" onClick={() => {setPhase('ready');requestAnimationFrame(()=>startRef.current?.focus());}}>Change settings</button><button className="primary-action" onClick={beginTest}>Try again <ArrowRight size={18}/></button></div>
       </>}
 
-      {mode === 'type' && <>
-        <div className="type-toolbar">
-          {course.id !== 'asl' ? <div className="segmented"><button aria-pressed={!typeReverse} className={!typeReverse ? 'active' : ''} onClick={() => {setTypeReverse(false);setInput('HELLO WORLD');setBrailleDots([]);}}>Encode</button><button aria-pressed={typeReverse} className={typeReverse ? 'active' : ''} onClick={() => {setTypeReverse(true);setInput('');setBrailleDots([]);}}>Decode</button></div> : <span className="subtle">Finger-spell any message</span>}
-          <button className="small-tool" onClick={() => setInput('')}>Clear <X size={15}/></button>
-        </div>
-        <label className="type-label" htmlFor="free-input">{typeReverse ? course.id === 'morse' ? 'Morse input (spaces between letters, / between words)' : 'Paste Braille Unicode cells' : 'Your text'}</label>
-        <textarea id="free-input" rows={2} value={input} onChange={e => setInput(e.target.value.slice(0,120))} maxLength={120} placeholder={typeReverse ? course.id === 'morse' ? '.... . .-.. .-.. ---' : '⠓⠑⠇⠇⠕' : 'Type anything…'} spellCheck={false}/>
-        {typeReverse && course.id === 'braille' && <div className="braille-keypad" role="group" aria-label="Braille cell input">
-          {[1,4,2,5,3,6].map(dot => <button key={dot} aria-label={`Dot ${dot}`} aria-pressed={brailleDots.includes(dot)}
-            onClick={() => setBrailleDots(p => p.includes(dot) ? p.filter(v => v !== dot) : [...p,dot])}>
-            {dot}
-          </button>)}
-          <button disabled={!brailleDots.length} onClick={() => {setInput(v => v + unicodeBraille(brailleDots));setBrailleDots([]);}}>Add cell</button>
-          <button onClick={() => setInput(v => v + ' ')}>Space</button>
-          <button aria-label="Backspace" onClick={() => setInput(v => v.slice(0,-1))}><Delete size={16}/></button>
-        </div>}
-        {typeReverse && course.id === 'morse' && <div className="morse-keypad" role="group" aria-label="Morse input keypad">
-          <button onClick={() => setInput(v => v + '.')}>· Dit</button><button onClick={() => setInput(v => v + '-')}>− Dah</button>
-          <button onClick={() => setInput(v => v + ' ')}>Next letter</button><button onClick={() => setInput(v => v.trimEnd() + ' / ')}>Space</button>
-          <button aria-label="Backspace" onClick={() => setInput(v => v.slice(0,-1))}><Delete size={17}/></button>
-        </div>}
+      {mode==='type'&&<>
+        <label className="type-label" htmlFor="free-input">Your text</label>
+        <textarea ref={typeRef} id="free-input" rows={2} value={input}
+          onChange={e=>setInput(e.target.value.slice(0,120))} maxLength={120}
+          placeholder="Start typing…" spellCheck={false}/>
         <div className="type-output">
-          <div className="output-header"><strong>{typeReverse ? 'DECODED TEXT' : 'OUTPUT'}</strong><div className="output-buttons">
-            {prefs.audioEnabled && <button onClick={() => void speak(typeReverse ? output : input)}><Volume2 size={16}/> Play Morse</button>}
-            <button onClick={() => void copyOutput()}><Copy size={16}/>{copied ? 'Copied' : 'Copy'}</button></div></div>
-          <div className="type-output-content" role="region" aria-label="Translation output" tabIndex={0}>{typeReverse ? <div className="decoded-text">{output || '…'}</div> : course.id === 'morse'
-            ? <div className="morse-text" role="img" aria-label={describeMorsePattern(output)}>{output.replaceAll('.', '·').replaceAll('-', '−')}</div>
-            : <div className="type-sequence">{[...input.toUpperCase()].slice(0,50).map((ch,i) => ch === ' ' ? <span key={i} className="word-gap"/> : course.id === 'braille'
-              ? <span className="type-cell" key={i}>{brailleFor(ch)?.map((dots,j) => <BrailleCell key={j} dots={dots}/>) ?? '?'}</span>
-              : /^[A-Z]$/.test(ch) ? <SymbolVisual key={i} course="asl" card={courseById.asl.cards.find(c => c.label === ch)!} compact/> : <span key={i}>·</span>)}</div>}
+          <div className="output-header"><strong>OUTPUT</strong><div className="output-buttons">
+            {prefs.audioEnabled&&<button onClick={()=>void speak(input)}><Volume2 size={16}/> Play Morse</button>}
+            <button onClick={()=>void copyOutput()}><Copy size={16}/>{copied?'Copied':'Copy'}</button>
+          </div></div>
+          <div className="type-output-content" role="region" aria-label="Translation output" tabIndex={0}>
+            {selectedCourses.map(id=><div className="type-language" key={id}>
+              {selectedCourses.length>1&&<h2>{languageLabel(id)}</h2>}
+              {id==='morse'
+                ?<div className="morse-text" role="img" aria-label={describeMorsePattern(translateText(id,input))}>
+                  {translateText(id,input).replaceAll('.', '·').replaceAll('-', '−')}
+                 </div>
+                :<div className="type-sequence">{[...input.toUpperCase()].slice(0,50).map((ch,i)=>
+                   ch===' '?<span key={i} className="word-gap"/>:
+                   id==='braille'?<span className="type-cell" key={i}>{brailleFor(ch)?.map((dots,j)=><BrailleCell key={j} dots={dots}/>)??'?'}</span>:
+                   /^[A-Z]$/.test(ch)?<SymbolVisual key={i} course="asl" card={courseById.asl.cards.find(c=>c.label===ch)!} compact/>:<span key={i}>·</span>)}</div>}
+            </div>)}
           </div>
         </div>
-        <p className="type-hint">{course.id === 'asl' ? 'ASL is a full language; this mode teaches fingerspelling only. J and Z require movement.' : course.id === 'braille' ? 'Visual six-dot Braille; no tactile feedback, contractions or capitalization marks in encoding.' : 'Morse audio is synthesized locally. Enable Audio above to listen.'}</p>
       </>}
       </div>
     </main>
-    <footer className="app-footer"><span role="status" aria-live="polite">{
-      offlineStatus === 'ready' ? (isOnline ? 'Saved for offline use' : 'Offline mode · ready')
-      : offlineStatus === 'preparing' ? 'Preparing offline files…'
-      : 'Offline files unavailable · reconnect to install'
-    } · Progress saved on this device</span><a href="/learn/asl.html" className="footer-guide">Guides</a>{latest && <span>{pastSessions.length} tests logged</span>}</footer>
     <dialog ref={dialogRef} className="modal" aria-labelledby="settings-title" onCancel={e => {e.preventDefault();setSettings(false);}} onClick={e => {if(e.target === e.currentTarget) {const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setSettings(false);}}}><div className="modal-top"><h2 id="settings-title">Settings & progress</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Close"><X size={18}/></button></div>
-      <p>All learning data is saved locally. No account or backend is required.</p>
-      <p><strong>{totalMastered} mastered</strong> in {course.name} · {pastSessions.length} saved tests</p>
+      
+      <p><strong>{totalMastered}/{totalCards}</strong> letters mastered · {pastSessions.length} saved tests</p>
       {latest && <p>Most recent: {latest.unit === 'recall' ? 'Word Recall' : latest.unit}, {latest.direction} · {latest.wordRecall ? `${latest.wordRecall.metrics.solved} words solved · ${latest.wordRecall.metrics.accuracy}% guess accuracy · ${latest.wordRecall.metrics.replays} replays` : `${latest.metrics.accuracy}% accuracy${a11y.accuracyOnly ? '' : ` · ${latest.metrics.averageSeconds}s average`}`}.</p>}
-      <p className="small-print">ASL covers fingerspelling, not ASL grammar or vocabulary. Braille is a visual introduction and does not replace tactile reading. Test word lists omit moving ASL letters J and Z.</p>
+      
+      <fieldset className="study-settings"><legend>Study</legend>
+        <CustomSelect label="Study set" value={filter} onChange={v=>switchFilter(v as DeckFilter)}
+          options={[
+            {value:'letters',label:'Letters'},
+            ...(selectedCourses.length===1&&course.id!=='asl'?[{value:'numbers',label:'Numbers'}]:[]),
+            ...(selectedCourses.length===1&&course.id==='morse'?[{value:'punctuation',label:'Punctuation'}]:[]),
+            ...(selectedCourses.length===1?[{value:'all',label:'All symbols'}]:[]),
+            {value:'starred',label:'Favorites'},{value:'review',label:'Review'}
+          ]}/>
+        <label className="setting-check"><input type="checkbox" checked={reverse} onChange={e=>{setReverse(e.target.checked);setRevealed(false);}}/>Reverse flashcards</label>
+        <label className="setting-check"><input type="checkbox" checked={randomDeck} onChange={e=>{setRandomDeck(e.target.checked);setDeckIndex(0);setRevealed(false);}}/>Shuffle flashcards</label>
+      </fieldset>
+      <label className="setting-check"><input type="checkbox" checked={prefs.audioEnabled} onChange={e=>{if(!e.target.checked)stopMorse();setPrefs(p=>({...p,audioEnabled:e.target.checked}));}}/>Play Morse audio</label>
       <fieldset className="accessibility-settings"><legend>Accessibility</legend>
         {([['contrast','Enhanced contrast'],['large','Larger text and controls'],['reduceMotion','Reduce motion'],['untimed','Untimed tests only'],['accuracyOnly','Show accuracy only']] as const).map(([key,label]) => <label className="setting-check" key={key}><input type="checkbox" checked={a11y[key]} onChange={e=>updateAccessibility(key,e.target.checked)}/>{label}</label>)}
         <label htmlFor="morse-wpm">Morse playback speed: {a11y.wpm} WPM</label><input id="morse-wpm" type="range" min={5} max={30} value={a11y.wpm} onChange={e=>updateAccessibility('wpm',Number(e.target.value))}/>
         <label htmlFor="morse-volume">Morse volume: {a11y.volume}%</label><input id="morse-volume" type="range" min={0} max={100} value={a11y.volume} onChange={e=>updateAccessibility('volume',Number(e.target.value))}/>
         <button className="secondary-action" onClick={()=>void speak('SOS')}>Preview Morse audio</button>
       </fieldset>
-      <button className="secondary-action" onClick={() => void shareCurrentView()}><Link2 size={16}/> {linkCopied ? 'Link copied' : 'Copy link to current view'}</button>
       <nav className="learning-links" aria-label="Learning guides">
         <a href="/learn/asl.html">ASL alphabet guide</a>
         <a href="/learn/braille.html">Braille alphabet guide</a>
