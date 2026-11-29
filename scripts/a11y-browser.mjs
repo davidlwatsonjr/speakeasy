@@ -102,7 +102,7 @@ try {
   await page.getByRole('option',{name:'Type',exact:true}).click();
   await page.getByRole('button',{name:/Mode: Type/}).waitFor();
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'free-input');
-  assert.equal(await page.locator('#free-input').evaluate(e=>(e as HTMLTextAreaElement).selectionStart),0);
+  assert.equal(await page.locator('#free-input').evaluate(e=>e.selectionStart),0);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('dialog').waitFor();
   assert.equal(await page.evaluate(()=>document.querySelector('dialog').open),true);
