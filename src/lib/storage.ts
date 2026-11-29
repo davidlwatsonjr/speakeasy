@@ -1,10 +1,11 @@
 import type { CourseId } from '../data/courses';
+import { normalizeLanguages } from './languageSelection';
 import type { TestDirection, TestLength, TestUnit, Metrics } from './practice';
 import type { RecallDifficulty, RecallCount, RecallMetrics, RecallResult } from './wordRecall';
 export interface CardProgress { seen: number; correct: number; again: number; last: number; mastered: boolean; }
 export type Progress = Record<string, CardProgress>;
 export interface Session {
-  id: number; course: CourseId; unit: TestUnit; direction: TestDirection;
+  id: number; course: CourseId; languages?: CourseId[]; unit: TestUnit; direction: TestDirection;
   length: TestLength; metrics: Metrics;
   wordRecall?: { difficulty: RecallDifficulty; count: RecallCount; metrics: RecallMetrics; results: RecallResult[] };
 }
@@ -15,10 +16,10 @@ export function readAccessibility(value: unknown): AccessibilityPreferences {
   const bounded = (v: unknown, lo: number, hi: number, fallback: number) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi,Math.max(lo,Math.round(v))) : fallback;
   return {contrast:data.contrast === true,large:data.large === true,reduceMotion:data.reduceMotion === true,untimed:data.untimed === true,accuracyOnly:data.accuracyOnly === true,wpm:bounded(data.wpm,5,30,18),volume:bounded(data.volume,0,100,100)};
 }
-export interface Preferences { accessibility: AccessibilityPreferences; course: CourseId; starred: string[]; progress: Progress; audioEnabled: boolean; sessions: Session[]; }
+export interface Preferences { accessibility: AccessibilityPreferences; course: CourseId; selectedCourses: CourseId[]; starred: string[]; progress: Progress; audioEnabled: boolean; sessions: Session[]; }
 export const storageKey = 'speakeasy:state:v1';
 const legacyStorageKey = 'alltheways:state:v1';
-export const initialPreferences: Preferences = { course: 'asl', starred: [], progress: {}, audioEnabled: false, sessions: [], accessibility: defaultAccessibility };
+export const initialPreferences: Preferences = { course: 'asl', selectedCourses:['asl'], starred: [], progress: {}, audioEnabled: false, sessions: [], accessibility: defaultAccessibility };
 export function readPreferences(): Preferences {
   if (typeof localStorage === 'undefined') return {...initialPreferences};
   try {
@@ -26,7 +27,8 @@ export function readPreferences(): Preferences {
     if (!parsed || typeof parsed !== 'object') return {...initialPreferences};
     const data = parsed as Partial<Preferences>;
     return {
-      course: ['asl','braille','morse'].includes(data.course ?? '') ? data.course! : 'asl',
+      course: normalizeLanguages(data.selectedCourses, ['asl','braille','morse'].includes(data.course ?? '') ? data.course! : 'asl')[0],
+      selectedCourses: normalizeLanguages(data.selectedCourses,['asl','braille','morse'].includes(data.course ?? '') ? data.course! : 'asl'),
       starred: Array.isArray(data.starred) ? data.starred.filter(x => typeof x === 'string') : [],
       progress: data.progress && typeof data.progress === 'object' && !Array.isArray(data.progress) ? data.progress : {},
       audioEnabled: data.audioEnabled === true,

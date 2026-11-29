@@ -31,20 +31,30 @@ describe('deep links', () => {
       expect(parseDeepLink(formatDeepLink(route))).toEqual(route);
     }
   });
-  it('supports reverse typing only for courses with decoders', () => {
-    expect(parseDeepLink('?course=braille&mode=type&direction=decode').typeReverse).toBe(true);
+  it('retains encode-only typing even for an older decode deep link', () => {
+    expect(parseDeepLink('?course=braille&mode=type&direction=decode').typeReverse).toBe(false);
     expect(parseDeepLink('?course=asl&mode=type&direction=decode').typeReverse).toBe(false);
-    expect(formatDeepLink(parseDeepLink('?course=asl&mode=type'))).toBe('?course=asl&mode=type');
+    expect(formatDeepLink(parseDeepLink('?course=asl&mode=type'))).toBe('?mode=type&course=asl');
   });
   it('safely ignores invalid and incompatible parameters', () => {
     expect(parseDeepLink('?course=unknown&mode=wrong&filter=numbers&card=9&unit=bad&length=0')).toMatchObject({
       course:'asl',mode:'study',filter:'letters',card:undefined,unit:'letter',length:'10'
     });
   });
+  it('roundtrips selected language combinations and legacy course links',()=>{
+    for(const ids of ['asl,braille','braille,morse','asl,braille,morse']){
+      const route=parseDeepLink('?courses='+ids+'&mode=test&unit=recall');
+      expect(route.selectedCourses).toEqual(ids.split(','));
+      expect(parseDeepLink(formatDeepLink(route))).toEqual(route);
+    }
+    expect(parseDeepLink('?course=braille&mode=study').selectedCourses).toEqual(['braille']);
+    expect(parseDeepLink('', 'morse', ['asl','morse']).selectedCourses).toEqual(['asl','morse']);
+    expect(parseDeepLink('?courses=bad&mode=test').selectedCourses).toEqual(['asl']);
+  });
   it('does not expose personal deck contents, answers or user text', () => {
     const link = parseDeepLink('?course=asl&filter=starred&card=J&text=secret&answer=B&score=100');
     expect(link.card).toBeUndefined();
-    expect(formatDeepLink(link)).toBe('?course=asl&mode=study&filter=starred');
+    expect(formatDeepLink(link)).toBe('?mode=study&course=asl&filter=starred');
     expect(formatDeepLink({...link,card:'J'})).not.toContain('card=');
   });
 });
