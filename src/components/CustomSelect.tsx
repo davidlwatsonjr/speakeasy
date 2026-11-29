@@ -63,9 +63,9 @@ export function CustomSelect(props:Props) {
   return <div ref={root} className={'custom-select '+className}
     onKeyDown={onKeys} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}>
     <button ref={trigger} type="button" className="custom-select__trigger" disabled={disabled}
-      aria-label={label+': '+current} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
+      aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
       onClick={()=>setOpen(v=>!v)}>
-      <span className="custom-select__text"><span className="custom-select__label">{label}</span>
+      <span className="custom-select__text"><span className="custom-select__label">{label}:</span>
         <span className="custom-select__value">{current}</span></span>
       <span className={'custom-select__chevron'+(open?' is-open':'')} aria-hidden="true">⌄</span>
     </button>
