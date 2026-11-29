@@ -28,6 +28,7 @@ try {
         assert.ok(await card.getByText('ANSWER',{exact:true}).isVisible());
         await audit(course+'/study-revealed');
         await page.getByRole('button',{name:'Settings'}).click();
+        await page.getByRole('tab',{name:'Study'}).click();
         await page.getByLabel('Reverse flashcards').check();
         await page.getByRole('button',{name:'Close'}).click();
         assert.ok(await card.getByText('TAP TO REVEAL',{exact:true}).isVisible());
@@ -106,7 +107,12 @@ try {
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('dialog').waitFor();
   assert.equal(await page.evaluate(()=>document.querySelector('dialog').open),true);
-  await audit('settings');
+  await audit('settings/study');
+  await page.getByRole('tab',{name:'Audio'}).click();
+  await audit('settings/audio');
+  await page.getByLabel('Play Morse audio during practice').check();
+  await page.getByRole('tab',{name:'Accessibility'}).click();
+  await audit('settings/accessibility');
   await page.getByLabel('Larger text and controls').check();
   await page.getByLabel('Enhanced contrast').check();
   await page.getByLabel('Untimed tests only').check();
@@ -123,6 +129,33 @@ try {
     assert.ok(result.width<=result.viewport+1,'Horizontal overflow: '+mode+' '+JSON.stringify(result));
     await audit('320px enhanced '+mode);
   }
+  // Native modals must remain fully within the viewport with an internal
+  // scrollport, including landscape and 320px-wide devices.
+  for(const viewport of [{width:320,height:400},{width:390,height:540},{width:768,height:350}]){
+    await page.setViewportSize(viewport);
+    await page.goto(ORIGIN+'/?course=asl&mode=study');
+    const footer=page.getByRole('link',{name:'David Watson'});
+    assert.equal(await footer.getAttribute('href'),'https://davidlwatsonjr.com/');
+    await page.getByRole('button',{name:'Settings'}).click();
+    for(const tab of ['Study','Audio','Accessibility']){
+      await page.getByRole('tab',{name:tab}).click();
+      const bounds=await page.locator('dialog.settings-dialog').boundingBox();
+      assert.ok(bounds&&bounds.y>=-1&&bounds.y+bounds.height<=viewport.height+1,'Settings exceeds viewport: '+JSON.stringify({viewport,bounds}));
+      const scroll=await page.locator('dialog.settings-dialog .modal-scroll').evaluate(e=>({client:e.clientHeight,height:e.scrollHeight,overflow:getComputedStyle(e).overflowY}));
+      assert.equal(scroll.overflow,'auto','Settings content must scroll internally');
+      assert.ok(scroll.client<=viewport.height,'Settings scroll area exceeds viewport');
+      await audit('settings/'+tab+'/'+viewport.height);
+    }
+    await page.getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('button',{name:'Progress'}).click();
+    await page.getByRole('dialog',{name:'Learning progress'}).waitFor();
+    const bounds=await page.locator('dialog.progress-dialog').boundingBox();
+    assert.ok(bounds&&bounds.y>=-1&&bounds.y+bounds.height<=viewport.height+1,'Progress exceeds viewport: '+JSON.stringify({viewport,bounds}));
+    await audit('progress/'+viewport.height);
+    await page.getByRole('button',{name:'Close progress'}).click();
+    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Progress');
+  }
+  await page.setViewportSize({width:390,height:844});
   // Language multi-select: check all, then two systems, then one.
   await page.goto(ORIGIN+'/?course=asl&mode=study');
   const language=page.getByRole('button',{name:/Languages:/});
