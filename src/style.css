@@ -169,3 +169,10 @@
   .app-footer{min-height:24px!important}
 }
 @media(max-width:350px){.settings-tabs button{font-size:.75rem}.modal-scroll{padding:10px}.modal-top{padding:12px}.progress-summary strong{font-size:1.15rem}}
+
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  .settings-dialog[open] {
+    height: 80vh;
+    height: 80dvh;
+  }
+}

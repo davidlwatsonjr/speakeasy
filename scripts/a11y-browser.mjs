@@ -141,6 +141,9 @@ try {
       await page.getByRole('tab',{name:tab}).click();
       const bounds=await page.locator('dialog.settings-dialog').boundingBox();
       assert.ok(bounds&&bounds.y>=-1&&bounds.y+bounds.height<=viewport.height+1,'Settings exceeds viewport: '+JSON.stringify({viewport,bounds}));
+      if(viewport.width<=600){
+        assert.ok(Math.abs(bounds.height-viewport.height*0.8)<1,'Mobile Settings height must stay at 80% across tabs');
+      }
       const scroll=await page.locator('dialog.settings-dialog .modal-scroll').evaluate(e=>({client:e.clientHeight,height:e.scrollHeight,overflow:getComputedStyle(e).overflowY}));
       assert.equal(scroll.overflow,'auto','Settings content must scroll internally');
       assert.ok(scroll.client<=viewport.height,'Settings scroll area exceeds viewport');
