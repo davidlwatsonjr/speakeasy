@@ -44,6 +44,24 @@ function CombinedSymbols({languages,text,compact=false}:{languages:CourseId[];te
   </div>;
 }
 
+function lockPageScroll() {
+  const root = document.documentElement;
+  const body = document.body;
+  const x = window.scrollX;
+  const y = window.scrollY;
+  const overflow = root.style.overflow;
+  const previous = { position: body.style.position, top: body.style.top, width: body.style.width };
+
+  root.style.overflow = 'hidden';
+  Object.assign(body.style, { position: 'fixed', top: `-${y}px`, width: '100%' });
+
+  return () => {
+    Object.assign(body.style, previous);
+    root.style.overflow = overflow;
+    window.scrollTo({ left: x, top: y, behavior: 'instant' });
+  };
+}
+
 function App() {
   const [initial] = useState(() => {
     const saved = readPreferences();
@@ -235,17 +253,21 @@ function App() {
       if (recallStage === 'feedback') recallNextRef.current?.focus();
     }
   }, [mode, unit, phase, recallStage, settings, progressOpen]);
+  const modalOpen = settings || progressOpen;
+  useEffect(() => {
+    if (modalOpen) return lockPageScroll();
+  }, [modalOpen]);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (settings && !dialog.open) dialog.showModal();
-    if (!settings && dialog.open) { stopMorse(); dialog.close(); settingsTrigger.current?.focus(); }
+    if (!settings && dialog.open) { stopMorse(); dialog.close(); settingsTrigger.current?.focus({ preventScroll: true }); }
   }, [settings]);
   useEffect(() => {
     const dialog = progressDialogRef.current;
     if (!dialog) return;
     if (progressOpen && !dialog.open) dialog.showModal();
-    if (!progressOpen && dialog.open) { dialog.close(); progressTrigger.current?.focus(); }
+    if (!progressOpen && dialog.open) { dialog.close(); progressTrigger.current?.focus({ preventScroll: true }); }
   }, [progressOpen]);
   useEffect(() => {
     if (mode !== 'test' || settings) return;
