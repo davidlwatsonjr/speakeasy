@@ -191,10 +191,10 @@ function App() {
     if(import.meta.env.PROD && 'serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js').catch(console.warn);
   },[]);
   useEffect(()=>{
-    if(mode!=='type'||settings||progressOpen)return;
+    if(mode!=='type')return;
     const frame=requestAnimationFrame(()=>{typeRef.current?.focus();typeRef.current?.select();});
     return()=>cancelAnimationFrame(frame);
-  },[mode,selectedCourses.join(','),settings,progressOpen]);
+  },[mode,selectedCourses.join(',')]);
 
   useEffect(() => {
     if (phase !== 'running' || unit === 'recall' || effectiveLength === '10') return;
