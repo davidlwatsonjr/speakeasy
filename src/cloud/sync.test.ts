@@ -8,8 +8,8 @@ import {CLOUD_RECORDS,CLOUD_KEYS} from './snapshot';
 import {CloudUnavailable,SyncConflict} from './api';
 import type {cloudApi} from './api';
 
-const records=()=>Object.fromEntries(CLOUD_KEYS.map(key=>[key,{revision:0,json:null as string|null}]))
-  as Record<(typeof CLOUD_KEYS)[number],{revision:number;json:string|null}>;
+const records=():Record<(typeof CLOUD_KEYS)[number],{revision:number;json:string|null}>=>
+  Object.fromEntries(CLOUD_KEYS.map(key=>[key,{revision:0,json:null as string|null}])) as Record<(typeof CLOUD_KEYS)[number],{revision:number;json:string|null}>;
 function fakeApi(){
   const data=records();
   const api={
