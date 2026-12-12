@@ -87,7 +87,7 @@ try {
   await page.getByRole('button',{name:'Dot 1'}).click();
   assert.equal(await page.getByRole('button',{name:'Dot 1'}).getAttribute('aria-pressed'),'true');
   await page.getByRole('button',{name:'Check cell'}).click();
-  await page.getByText(/The correct cell for/).waitFor();
+  await page.locator('.guided-feedback').waitFor();
   await audit('braille/guided-compose');
   await page.evaluate(()=>localStorage.removeItem('speakeasy:guided:braille:v1'));
 
