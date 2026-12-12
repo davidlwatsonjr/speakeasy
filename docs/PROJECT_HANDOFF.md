@@ -28,9 +28,9 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 
 ## Last VERIFIED release
 
-- **Latest verified application SHA:** `b2d45d2f3f0bacf54bf4be0867d83f942c06b592` (main on 2026-12-12).
-- **Result:** https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940257124 — successful build, automated checks, and Pages deployment.
-- **Checks:** 40 passing unit tests in 9 files; accessibility lint; TypeScript/Vite build; 45-file offline precache and fetch-disabled verification; Playwright/axe browser tests covering guided ASL and Braille recognition, Braille composition, Morse, combinations, keyboard navigation and reflow.
+- **Latest verified application SHA:** `880db62db03ad8208a5b599dcb421f7bf3f3dc54` (main on 2026-12-12, **dormant auth code**, no live cloud services).
+- **Result:** https://github.com/davidlwatsonjr/speakeasy/actions/runs/48943438769 — production build, all tests and GitHub Pages deployment successful.
+- **Checks:** 48 passing Vitest tests in 11 files, 3 isolated Node API security tests, accessibility lint, TypeScript/Vite build, 45 offline assets verified without fetch, and browser Playwright/axe accessibility suite. Actual Firebase/Firestore and two-device sync are NOT covered by these source tests.
 - **Important:** As soon as other commits land, this snapshot may be stale. Check the current head and Actions results before claiming the latest changes are deployed.
 
 ## Current development increment — progressive head-copy
@@ -63,7 +63,7 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 - **Verified Arcade reuse boundary:** Arcade already has Google sign-in and a Firebase-token-verified Cloud Run/Firestore cloud-save API. Arcade email magic links remain **planned**, not implemented. Reuse patterns and possibly a carefully extracted service abstraction, but keep SpeakEasy's cloud namespace, CORS and storage separate from Arcade games.
 - **Priority:** P1; implement AUTH-0 architecture/quotas and AUTH-1 Google+real sync after the near-term guided word-learning and correctness work, then AUTH-2 magic links and AUTH-3 robust recovery. Do not deliver an auth button without persisted cross-device data.
 - **Quota risk:** Firebase's published Spark quota is 5 sign-in emails/day; check the project's actual tier and production capacity before enabling the link flow. Preserve existing guest/offline capability on all errors.
-- **Current verification:** Planning and docs only. New documentation commit must be checked independently; current last verified application release is [Actions 48940492904](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940492904).
+- **Current verification:** Google/email auth and sync **source safely builds and deploys dormant** in [Actions 48943438769](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48943438769), SHA `880db62db03ad8208a5b599dcb421f7bf3f3dc54`. External Firebase, Firestore, Cloud Run and cross-device operation **remain unconfigured/unverified**.
 
 ## Planned, not yet implemented
 
@@ -84,3 +84,7 @@ Do not claim the pending work has shipped. Commercial/monetization planning is p
 ## Universal project documentation rule
 
 For **every user project**, maintain a context-independent starting point in the repo (when applicable) and its corresponding Drive project folder. Each should identify ownership, purpose, canonical links, current architecture, verified release, open decisions, prioritized next actions, how to test/deploy, and what changed most recently. Update both together as part of completing work. New conversations must not need access to past chat history to resume.
+
+## Latest release checkpoint — 2026-12-12
+
+GitHub Actions [48943438769](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48943438769) completed successfully on commit `880db62db03ad8208a5b599dcb421f7bf3f3dc54`: **48 Vitest tests**, **3 backend API security tests**, accessibility lint, TypeScript/Vite build, offline precache verification and browser accessibility suite, followed by GitHub Pages deployment. The account UI is gated by unconfigured Firebase/API environment variables, so **this does not activate login or cloud sync for users**. For the next session, start with [AUTH_IMPLEMENTATION.md](AUTH_IMPLEMENTATION.md) for backend setup/acceptance, then update this handoff after real two-device evidence. Documentation changes after this commit require independent CI verification.

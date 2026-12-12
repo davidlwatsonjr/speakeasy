@@ -1,6 +1,6 @@
 # SpeakEasy — Authentication/Sync Implementation Handoff
 
-**Updated:** 2026-12-12. **Status:** source implementation committed, **NOT ENABLED IN PRODUCTION**. Server is not deployed, Firebase Auth providers and GitHub repository variables have not been configured. Do not equate a successful static Pages build with end-to-end cloud sync. [Unified roadmap](ROADMAP.md) decides priorities; [architecture/design](AUTH_SYNC_PLAN.md) has the full user journey and security requirements.
+**Updated:** 2026-12-12. **Status:** source implementation **CI VERIFIED** in Actions 48943438769, **NOT ENABLED IN PRODUCTION**. Server is not deployed, Firebase Auth providers and GitHub repository variables have not been configured. Do not equate a successful static Pages build with end-to-end cloud sync. [Unified roadmap](ROADMAP.md) decides priorities; [architecture/design](AUTH_SYNC_PLAN.md) has the full user journey and security requirements.
 
 ## Source delivered
 
@@ -73,3 +73,7 @@ The command is guidance **only**; no Cloud Run deployment was performed by this 
 ## Repo handoff rule
 
 Update `ROADMAP.md`, `PROJECT_HANDOFF.md`, this file and the Google Drive SpeakEasy project status after any operational/configuration change. Record exact workflow and backend deployment evidence. The next engineer must not mistake this source implementation for active production cloud persistence.
+
+## Source CI evidence — 2026-12-12
+
+[GitHub Actions 48943438769](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48943438769) succeeded on commit `880db62db03ad8208a5b599dcb421f7bf3f3dc54` with 48 passing Vitest tests, 3 Node-native API tests, accessibility lint, production TypeScript/Vite build, 45 offline assets verified, Playwright/axe checks, and Pages deployment. This verifies the *dormant build only*. No Firebase provider configuration, cross-device login, email-link delivery, backend deployment or GCP IAM/Firestore integration has been verified. Keep Account and magic links feature-flagged off until staged verification meets all release gates.
