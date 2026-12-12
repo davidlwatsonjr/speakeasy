@@ -176,3 +176,11 @@
     height: 80dvh;
   }
 }
+
+/* Morse curriculum is contextual in Morse Study; the primary two-dropdown bar remains unchanged. */
+.morse-study-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:1px solid #58768b;background:#132b3b;border-radius:10px;padding:4px;flex:0 0 auto}
+.morse-study-switch button{min-height:41px;border:1px solid transparent;border-radius:7px;background:transparent;color:#c9dfed;font-weight:700;font-size:.9rem}
+.morse-study-switch button.active{background:#285c55;border-color:#8ee1d6;color:#fff}
+.morse-study-switch button:focus-visible{outline:3px solid #a4ffed}
+.enhanced-contrast .morse-study-switch{background:#000;border-color:#fff}
+.enhanced-contrast .morse-study-switch button.active{background:#000;outline:2px solid #fff}

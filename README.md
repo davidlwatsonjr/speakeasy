@@ -81,3 +81,11 @@ Use the single toolbar below the header to choose one, two, or all three systems
 ## Settings and progress dialogs
 
 A compact footer links back to https://davidlwatsonjr.com. The Settings dialog has keyboard-accessible tabs for Study, Audio and Accessibility; the separate Progress dialog reports per-language letter mastery and recent saved test results, with the optional destructive progress reset in that dialog alone. Both native dialogs constrain their height to the visual viewport and scroll internally on small screens; focus returns to the invoking header control on dismissal.
+
+## Guided Morse Training (December 2026)
+
+When selecting Morse alone in **Study**, the default contextual view is **Guided training**, with **Flashcards** as an unrestricted alternative. Other language combinations retain their existing Study experience. The Morse course introduces audio-first Koch lessons (starting K and M, introducing one character per lesson), Farnsworth spacing, adaptive instant recognition, and a first head-copy word drill once enough alphabet letters are learned. All training is synthesized and stored locally; no backend, account, network audio, payment features, or subscription are required.
+
+Character and effective WPM are independent (default 20 and 5), with adjustable frequency and volume. The scheduler uses Web Audio clock events and 1/3 element ratios; Farnsworth widens letter and word gaps only. The audio prompt is hidden from the answer UI until after playback. Every Koch lesson requires two distinct 20-question sessions scoring at least 90% to advance. Recognition sessions weight weak characters, and training persists in `speakeasy:morse-training:v1`; existing preferences and test history are not migrated or overwritten. Data deletion from Progress also clears the Morse training key.
+
+Code is split into `src/morse/audio`, `src/morse/curriculum`, and `src/morse/MorseTraining.tsx`, with timing and advancement unit tests. Guided training covers receiving first; sending/keying, head-copy phrases, simulated QSOs, simulated signal noise, alternate character orders and multi-device sync remain planned, **not implemented**. See `docs/MORSE_TRAINING.md` for implementation details, testing and remaining tasks.

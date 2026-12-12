@@ -29,6 +29,7 @@ export function qualifyKochSession(session:TrainingSession):boolean{
 export function recordTraining(progress:TrainingProgress,session:TrainingSession,answers:{expected:string;given:string;latencyMs:number}[]):TrainingProgress {
   const stats:Record<string,CharPerformance>={...progress.stats};
   for(const item of answers){
+    if(item.expected.length!==1)continue; // Word head-copy outcomes do not count as letter recognition.
     const old=stats[item.expected]??{asked:0,correct:0,latencySumMs:0,confusions:{}};
     const good=item.expected===item.given;
     stats[item.expected]={

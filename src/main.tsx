@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, Volume2, X } from 'lucide-react';
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
 import { CustomSelect } from './components/CustomSelect';
+import { MorseTraining } from './morse/MorseTraining';
+import { TRAINING_STORAGE_KEY, readTrainingProgress } from './morse/curriculum/progress';
 import { languageLabel } from './lib/languageSelection';
 import { brailleFor, courseById, courses, translateText, type CourseId } from './data/courses';
 import { calculateMetrics, cardsFor, generateQuestions, matchesAnswer, shuffle, type Attempt, type Question, type TestDirection, type TestLength, type TestUnit } from './lib/practice';
@@ -104,6 +106,7 @@ function App() {
   const typeRef=useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [morseGuided, setMorseGuided] = useState(true);
   const [progressOpen, setProgressOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'study'|'audio'|'accessibility'>('study');
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -126,6 +129,7 @@ function App() {
   const active = questions[questionIndex];
   const totalMastered=selectedCourses.reduce((n,id)=>n+courseById[id].cards.filter(c=>c.group==='letters'&&prefs.progress[c.id]?.mastered).length,0);
   const totalCards=selectedCourses.length*26;
+  const morseTrainingVisible=mode==='study'&&selectedCourses.length===1&&course.id==='morse';
   const deck = useMemo(() => {
     const subset = cards.filter(card => {
       if (filter === 'starred') return prefs.starred.includes(card.id);
@@ -389,18 +393,22 @@ function App() {
     if (prefs.audioEnabled) void speak(next.answer);
   }
   function clearData() {
-    if (!window.confirm('Delete local study progress, favorites, and test history on this device?')) return;
-    setPrefs({...initialPreferences,course:course.id,selectedCourses,accessibility:a11y}); resetTest(); setSettings(false);
+    if (!window.confirm('Delete local study progress, favorites, Morse lessons, and test history on this device?')) return;
+    try {localStorage.removeItem(TRAINING_STORAGE_KEY);}catch{}
+    setPrefs({...initialPreferences,course:course.id,selectedCourses,accessibility:a11y});
+    resetTest();setSettings(false);setProgressOpen(false);
+    // Recreate the learning view with freshly loaded progress.
+    window.location.reload();
   }
   async function copyOutput() {
     try { await navigator.clipboard.writeText(output); setCopied(true); setNotice('Output copied.'); window.setTimeout(() => setCopied(false), 1200); }
     catch { setCopied(false); }
   }
   useEffect(() => {
-    if (!prefs.audioEnabled || mode !== 'study' || !current) return;
+    if (!prefs.audioEnabled || mode !== 'study' || !current || (morseTrainingVisible && morseGuided)) return;
     void speak(current.label);
     return () => stopMorse();
-  }, [course.id, current?.id, mode, prefs.audioEnabled, a11y.wpm, a11y.volume]);
+  }, [course.id, current?.id, mode, prefs.audioEnabled, a11y.wpm, a11y.volume, morseTrainingVisible, morseGuided]);
 
   return <div className={`app${a11y.contrast ? ' enhanced-contrast' : ''}${a11y.large ? ' large-controls' : ''}${a11y.reduceMotion ? ' reduced-motion' : ''}`}>
     <a className="skip-link" href="#learning-stage">Skip to learning activity</a>
@@ -422,9 +430,14 @@ function App() {
     </nav>
     <main className="stage" id="learning-stage" tabIndex={-1}>
       <div className="learning-panel" role="tabpanel" id="learning-panel" aria-labelledby={`tab-${mode}`}>
-      <div className="stage-head"><h1>{mode==='study'?'Study':mode==='test'?(unit==='recall'?'Word Recall':'Test'):'Type'}</h1></div>
+      <div className="stage-head"><h1>{morseTrainingVisible&&morseGuided?'Morse training':mode==='study'?'Study':mode==='test'?(unit==='recall'?'Word Recall':'Test'):'Type'}</h1></div>
+      {morseTrainingVisible&&<div className="morse-study-switch" role="group" aria-label="Morse study type">
+        <button type="button" aria-pressed={morseGuided} className={morseGuided?'active':''} onClick={()=>setMorseGuided(true)}>Guided training</button>
+        <button type="button" aria-pressed={!morseGuided} className={!morseGuided?'active':''} onClick={()=>setMorseGuided(false)}>Flashcards</button>
+      </div>}
+      {morseTrainingVisible&&morseGuided&&<MorseTraining/>}
 
-      {mode === 'study' && <>
+      {mode === 'study' && (!morseTrainingVisible||!morseGuided) && <>
 
         {current ? <>
           <div className="progress-line" aria-live="polite"><span>{deckIndex % deck.length + 1} of {deck.length}</span><span>{reverse ? 'Character → symbol' : 'Symbol → character'}</span></div>
@@ -669,6 +682,8 @@ function App() {
             </div>
           </div>)}
         </div>
+        <h3>Morse listening</h3>
+        <p className="progress-empty">Current Koch lesson: {readTrainingProgress().lesson} · {readTrainingProgress().history.length} listening sessions.</p>
         <h3>Recent tests</h3>
         {recentSessions.length ? <ol className="progress-history">
           {recentSessions.map(session=><li key={session.id}>
