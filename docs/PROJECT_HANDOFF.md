@@ -29,10 +29,17 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 - **Checks:** 32 unit tests; accessibility lint; TypeScript/Vite build; offline precache and fetch-disabled verification; Playwright/axe browser tests including guided Morse audio/answer/results, keyboard flow and responsive reflow.
 - **Important:** As soon as other commits land, this snapshot may be stale. Check the current head and Actions results before claiming the latest changes are deployed.
 
+## Current development increment — progressive head-copy
+
+- **Implementation:** `src/morse/headCopy.ts` and `src/morse/MorseTraining.tsx` now provide three audio-only head-copy tiers: short 3–4 letter words, longer 5–7 letter words, and two-word groups (3–6 letters per word). Each tier is unlocked only if the existing Koch character set supports sufficient dictionary words. No new word lists or network dependencies.
+- **Evidence:** `src/morse/headCopy.test.ts` checks learned alphabet gating, generated two-word material, recent-session trend calculations, and speed suggestions; `scripts/a11y-browser.mjs` exercises the new controls, playback/answer flow and listening-history display.
+- **Progress:** Last-ten-session aggregate accuracy, replays per prompt and time per prompt; a voluntary +1 effective-WPM suggestion only after two qualifying head-copy sessions (>=80% correct, <=1 replay per prompt).
+- **Verification status:** IMPLEMENTED, awaiting final green GitHub Actions run for the new release. Refer to latest `main` Actions checks rather than treating this section as confirmation of deployment.
+
 ## Planned, not yet implemented
 
 1. P1: Real-world usability evaluation of audio timing, feedback, level unlocks and retention; fix defects uncovered.
-2. P1: Head-copy progression from single words into short phrases/sentences, speed progression, progress trends.
+2. P1: Expand two-word copy into curated natural phrases and full sentences with graded listening speed and retention reviews. Three head-copy difficulty tiers and basic listening trends are now implemented.
 3. P2: Touch/keyboard Morse key with duration measurement and sending feedback.
 4. P2: Optional CW/radio exercises (callsigns, procedural signals, Q codes, simulated exchanges, noise/fading).
 5. Deferred: alternative Koch orders, cross-device sync, progress import/export, and instructor features.

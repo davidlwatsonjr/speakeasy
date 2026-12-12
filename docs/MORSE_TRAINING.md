@@ -1,13 +1,14 @@
 # Morse training architecture and delivery
 
-Status: Implemented phases 1–3 and initial phase 4 (December 2026). The curriculum is optional, does not gate ordinary Study/Test/Type, and is only offered when Morse is the sole selected system.
+Status: Implemented phases 1–3 and expanded phase 4 (December 2026); new update pending CI verification. The curriculum is optional, does not gate ordinary Study/Test/Type, and is only offered when Morse is the sole selected system.
 
 ## Instructional foundation
 - Koch: audio-first character recognition, K/M first, one character added per level. 39 levels covering 40 characters in a configurable ordered dataset.
 - Advancement: two separate, consecutive 20-question Koch sessions at >=90% accuracy. An unsuccessful session resets the pass streak without revoking unlocked content. The final lesson stays unlocked.
 - Farnsworth: 20 WPM per character and 5 WPM effective default, independent adjustable controls; only intercharacter and interword spacing stretched. Reference PARIS=50 timing unit derivation in timing.ts.
 - Instant recognition: 15 audio-only prompts weighting unseen and previously mistaken characters; records latency from end of transmission, not initial play.
-- Head copy (initial): five short dictionary words (3–6 letters), available only after enough characters have been learned to yield 12+ candidates. Words are not shown until submission; requires typed answer. Does not automatically grant Koch progress.
+- Head copy: tiered copy of five 3–4 letter words, five 5–7 letter words, or five two-word groups (each word 3–6 letters), unlocked dynamically by the characters learned in Koch. Candidate pools are derived from the bundled dictionary; no network calls. Words are not shown until submission; head-copy outcomes never grant Koch advancement.
+- Listening trends: average accuracy, replays per prompt and seconds per prompt for the latest ten Koch/head-copy sessions. Voluntary +1 effective-WPM suggestion after two head-copy sessions scoring >=80% with <=1 replay/prompt. This is not automatic speed progression and does not modify historical results.
 
 ## Implementation
 - `src/morse/audio/timing.ts` — deterministic testable tone-event timeline and Farnsworth spacing.
@@ -16,6 +17,7 @@ Status: Implemented phases 1–3 and initial phase 4 (December 2026). The curric
 - `src/morse/curriculum/progress.ts` — versioned local persistence; no account or server.
 - `src/morse/MorseTraining.tsx` — responsive guided curriculum, audio-only prompting, repeat/replay, feedback, results, speeds and adaptive practice.
 - `src/morse/morse.test.ts` — math, masteries and adaptation.
+- `src/morse/headCopy.ts` / `headCopy.test.ts` — eligible words, tier unlocks, two-word generation, trends and speed recommendation.
 - `scripts/a11y-browser.mjs` — verifies navigation, key focus, settings, offline and Morse training.
 
 ## Playback and safety
@@ -26,7 +28,7 @@ All symbols use the canonical Morse mapping from `src/data/courses.ts`. The answ
 
 ## Acceptance and remaining work
 Implemented: accurate Farnsworth tone plan, replay, pitch/volume, lesson advancement, weak-character weighting, audio-only word copy, offline bundling and responsive app integration.
-Pending: sending/keying with timing feedback, structured phrase copying, common CW procedures/call signs, weak signal simulations, optional advanced speed drills, alternative Koch orders, cross-device synchronization, and usability evaluations with radio learners. Do not consider these delivered.
+Pending: curated multiword phrases and sentences, sending/keying with timing feedback, common CW procedures/call signs, weak signal simulations, advanced speed drills, alternative Koch orders, cross-device synchronization, and usability evaluations with radio learners. Do not consider these delivered.
 
 ## Training references
 ARRL learning Morse code: https://www.arrl.org/Learning-Morse-Code
