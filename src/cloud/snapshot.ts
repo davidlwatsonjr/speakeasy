@@ -52,7 +52,7 @@ export function parseBaseline(raw:string|null,uid:string):SyncBaseline|null{
   try{
     const value=JSON.parse(raw) as SyncBaseline;
     if(value.uid!==uid||!value.values||!value.revisions)return null;
-    if(!isValidSnapshot(value.values)||!CLOUD_KEYS.every(key=>Number.isSafeInteger(value.revisions[key])&&value.revision[key]>=0))return null;
+    if(!isValidSnapshot(value.values)||!CLOUD_KEYS.every(key=>Number.isSafeInteger(value.revisions[key])&&value.revisions[key]>=0))return null;
     return value;
   }catch{return null;}
 }
