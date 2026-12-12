@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm test
+      - run: npm run test:api
       - run: npm run lint:a11y
       - run: npm run build
       - run: npx playwright install --with-deps chromium

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint:a11y": "eslint src/main.tsx src/components/SymbolVisual.tsx",
-    "test:a11y": "node scripts/a11y-browser.mjs"
+    "test:a11y": "node scripts/a11y-browser.mjs",
+    "test:api": "node --test server/*.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
