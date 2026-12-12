@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, 
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
 import { CustomSelect } from './components/CustomSelect';
 import { MorseTraining } from './morse/MorseTraining';
+import { GuidedTraining } from './guided/GuidedTraining';
+import { guidedStorageKey,readGuided } from './guided/progress';
 import { TRAINING_STORAGE_KEY, readTrainingProgress } from './morse/curriculum/progress';
 import { languageLabel } from './lib/languageSelection';
 import { brailleFor, courseById, courses, translateText, type CourseId } from './data/courses';
@@ -107,6 +109,7 @@ function App() {
   const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(false);
   const [morseGuided, setMorseGuided] = useState(true);
+  const [otherGuided, setOtherGuided] = useState(true);
   const [progressOpen, setProgressOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'study'|'audio'|'accessibility'>('study');
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -130,6 +133,8 @@ function App() {
   const totalMastered=selectedCourses.reduce((n,id)=>n+courseById[id].cards.filter(c=>c.group==='letters'&&prefs.progress[c.id]?.mastered).length,0);
   const totalCards=selectedCourses.length*26;
   const morseTrainingVisible=mode==='study'&&selectedCourses.length===1&&course.id==='morse';
+  const otherTrainingVisible=mode==='study'&&selectedCourses.length===1&&(course.id==='asl'||course.id==='braille');
+  const guidedVisible=(morseTrainingVisible&&morseGuided)||(otherTrainingVisible&&otherGuided);
   const deck = useMemo(() => {
     const subset = cards.filter(card => {
       if (filter === 'starred') return prefs.starred.includes(card.id);
@@ -393,8 +398,12 @@ function App() {
     if (prefs.audioEnabled) void speak(next.answer);
   }
   function clearData() {
-    if (!window.confirm('Delete local study progress, favorites, Morse lessons, and test history on this device?')) return;
-    try {localStorage.removeItem(TRAINING_STORAGE_KEY);}catch{}
+    if (!window.confirm('Delete local study progress, favorites, guided lessons, and test history on this device?')) return;
+    try {
+      localStorage.removeItem(TRAINING_STORAGE_KEY);
+      localStorage.removeItem(guidedStorageKey('asl'));
+      localStorage.removeItem(guidedStorageKey('braille'));
+    }catch{}
     setPrefs({...initialPreferences,course:course.id,selectedCourses,accessibility:a11y});
     resetTest();setSettings(false);setProgressOpen(false);
     // Recreate the learning view with freshly loaded progress.
@@ -405,10 +414,10 @@ function App() {
     catch { setCopied(false); }
   }
   useEffect(() => {
-    if (!prefs.audioEnabled || mode !== 'study' || !current || (morseTrainingVisible && morseGuided)) return;
+    if (!prefs.audioEnabled || mode !== 'study' || !current || guidedVisible) return;
     void speak(current.label);
     return () => stopMorse();
-  }, [course.id, current?.id, mode, prefs.audioEnabled, a11y.wpm, a11y.volume, morseTrainingVisible, morseGuided]);
+  }, [course.id, current?.id, mode, prefs.audioEnabled, a11y.wpm, a11y.volume, morseTrainingVisible, morseGuided, guidedVisible]);
 
   return <div className={`app${a11y.contrast ? ' enhanced-contrast' : ''}${a11y.large ? ' large-controls' : ''}${a11y.reduceMotion ? ' reduced-motion' : ''}`}>
     <a className="skip-link" href="#learning-stage">Skip to learning activity</a>
@@ -430,14 +439,19 @@ function App() {
     </nav>
     <main className="stage" id="learning-stage" tabIndex={-1}>
       <div className="learning-panel" role="tabpanel" id="learning-panel" aria-labelledby={`tab-${mode}`}>
-      <div className="stage-head"><h1>{morseTrainingVisible&&morseGuided?'Morse training':mode==='study'?'Study':mode==='test'?(unit==='recall'?'Word Recall':'Test'):'Type'}</h1></div>
+      <div className="stage-head"><h1>{guidedVisible?course.id==='morse'?'Morse training':course.id==='braille'?'Braille training':'Fingerspelling training':mode==='study'?'Study':mode==='test'?(unit==='recall'?'Word Recall':'Test'):'Type'}</h1></div>
       {morseTrainingVisible&&<div className="morse-study-switch" role="group" aria-label="Morse study type">
         <button type="button" aria-pressed={morseGuided} className={morseGuided?'active':''} onClick={()=>setMorseGuided(true)}>Guided training</button>
         <button type="button" aria-pressed={!morseGuided} className={!morseGuided?'active':''} onClick={()=>setMorseGuided(false)}>Flashcards</button>
       </div>}
+      {otherTrainingVisible&&<div className="morse-study-switch" role="group" aria-label={course.id==='asl'?'ASL study type':'Braille study type'}>
+        <button type="button" aria-pressed={otherGuided} className={otherGuided?'active':''} onClick={()=>setOtherGuided(true)}>Guided training</button>
+        <button type="button" aria-pressed={!otherGuided} className={!otherGuided?'active':''} onClick={()=>setOtherGuided(false)}>Flashcards</button>
+      </div>}
       {morseTrainingVisible&&morseGuided&&<MorseTraining/>}
+      {otherTrainingVisible&&otherGuided&&<GuidedTraining key={course.id} course={course.id as 'asl'|'braille'}/>}
 
-      {mode === 'study' && (!morseTrainingVisible||!morseGuided) && <>
+      {mode === 'study' && !guidedVisible && <>
 
         {current ? <>
           <div className="progress-line" aria-live="polite"><span>{deckIndex % deck.length + 1} of {deck.length}</span><span>{reverse ? 'Character → symbol' : 'Symbol → character'}</span></div>
@@ -682,6 +696,12 @@ function App() {
             </div>
           </div>)}
         </div>
+        <h3>Guided lessons</h3>
+        {(['asl','braille'] as const).map(id=>{
+          const item=readGuided(id);
+          const labels=id==='asl'?'ASL fingerspelling':'Visual Braille';
+          return <p className="progress-empty" key={id}>{labels}: lesson {item.lessonIndex+1} · {item.history.length} completed sessions.</p>;
+        })}
         <h3>Morse listening</h3>
         <p className="progress-empty">Current Koch lesson: {readTrainingProgress().lesson} · {readTrainingProgress().history.length} listening sessions.</p>
         <h3>Recent tests</h3>
