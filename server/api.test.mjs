@@ -44,7 +44,10 @@ test('per-UID isolation, stale conflicts and tombstones',async()=>{
   assert.equal((await request(handler,'GET',path,{token:'u2'})).status,404);
   assert.equal((await request(handler,'PUT',path,{body:payload('guided-asl')})).status,409);
   assert.equal((await request(handler,'DELETE',path,{body:{baseRevision:1}})).status,200);
-  assert.equal((await request(handler,'GET',path)).status,404);
+  const tombstone=await request(handler,'GET',path);
+  assert.equal(tombstone.status,200);
+  assert.equal(tombstone.body.deleted,true);
+  assert.equal(tombstone.body.revision,2);
   assert.equal((await request(handler,'PUT',path,{body:payload('guided-asl')})).status,409);
 });
 test('reject malformed values, unsupported key and unauthenticated writes',async()=>{
