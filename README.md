@@ -2,6 +2,8 @@
 
 > **Project continuity:** Start at [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) for verified state, priorities, repo and Google Drive documents. Update the handoff in both places after material work.
 
+> **Single feature roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md) covers Morse, ASL and Braille together. [Guided ASL/Braille proposal](docs/ASL_BRAILLE_GUIDED.md) is **planned, not implemented**.
+
 **Learn a new way to communicate.** A static, mobile-first React + TypeScript learning app for ASL fingerspelling, visual uncontracted English Braille, and International Morse code.
 
 ## Practice modes

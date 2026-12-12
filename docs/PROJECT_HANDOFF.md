@@ -11,6 +11,8 @@
 - **Drive folder:** https://drive.google.com/drive/folders/1KiOd4AvbvG4DnebvbDPiWHzWgzS6nOR_
 - **Drive handoff (current state):** https://docs.google.com/document/d/1YAqAPPSdRLanlSk6l4wG9sshaYL_zxt8eSjqbXHQG_k/edit
 - **Drive Morse curriculum / architecture:** https://docs.google.com/document/d/1AOzhtVgEqY38QkfuDrXjyHdEK_boHkG58YsO_ssze7w/edit
+- **Unified product roadmap (all learning systems):** [docs/ROADMAP.md](ROADMAP.md) and [Google Drive roadmap](https://docs.google.com/document/d/13NKmAs1DKRNGLGT9vPUrjZJ_HZDzEpqk6pB0eaPxi0I/edit)
+- **Planned ASL and Braille curricula:** [docs/ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md)
 - **Morse implementation details:** [docs/MORSE_TRAINING.md](MORSE_TRAINING.md)
 - **Repo overview:** [README.md](../README.md)
 
@@ -36,19 +38,23 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 - **Progress:** Last-ten-session aggregate accuracy, replays per prompt and time per prompt; a voluntary +1 effective-WPM suggestion only after two qualifying head-copy sessions (>=80% correct, <=1 replay per prompt).
 - **Verification status:** VERIFIED in successful workflow [48937512665](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937512665), including GitHub Pages deployment on 2026-12-12.
 
+## Consolidated roadmap and ASL/Braille planning — 2026-12-12
+
+- **PLANNED ONLY:** Guided ASL fingerspelling and visual/uncontracted Braille courses; neither has been implemented or released. Pedagogical stages, asset/standards constraints, test acceptance and scope limitations are in [ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md).
+- **Priority source of truth:** [ROADMAP.md](ROADMAP.md) combines Morse, ASL, Braille and shared work into one ranked backlog; Google Drive companion [SpeakEasy — Unified Product Roadmap](https://docs.google.com/document/d/13NKmAs1DKRNGLGT9vPUrjZJ_HZDzEpqk6pB0eaPxi0I/edit). Do not create additional independently ranked trackers.
+- **Recommended next implementation:** small reusable guided lesson/progress foundation, then Braille visual Guided v1; audit ASL J/Z accuracy in parallel. Reprioritize for severe defects, user outcomes and dependencies.
+- **Learning boundaries:** ASL fingerspelling is not a complete sign language curriculum. On-screen Braille recognition is not tactile Braille proficiency. Full ASL, contractions and tactile methods need appropriate expert review and media/hardware.
+- **Release baseline:** The latest preplanning production workflow is [48937739628](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937739628), completed successfully at `efc2f7f1cad7b166c69315b8424d251022c71946`. The planning commits do not introduce training functionality.
+
 ## Planned, not yet implemented
 
-1. P1: Real-world usability evaluation of audio timing, feedback, level unlocks and retention; fix defects uncovered.
-2. P1: Expand two-word copy into curated natural phrases and full sentences with graded listening speed and retention reviews. Three head-copy difficulty tiers and basic listening trends are now implemented.
-3. P2: Touch/keyboard Morse key with duration measurement and sending feedback.
-4. P2: Optional CW/radio exercises (callsigns, procedural signals, Q codes, simulated exchanges, noise/fading).
-5. Deferred: alternative Koch orders, cross-device sync, progress import/export, and instructor features.
+All outstanding work is prioritized in [ROADMAP.md](ROADMAP.md); no separate per-feature ranked backlog should override it. The next release target is guided-learning foundations plus Braille visual v1, while ASL asset review can happen in parallel. Morse meaningful phrase-copy, retention and sending remain queued based on that shared roadmap.
 
 Do not claim the pending work has shipped. Commercial/monetization planning is private and must not be placed in the public repo.
 
 ## How to resume safely
 
-1. Read this file, README, and relevant technical docs; read the two linked Drive documents.
+1. Read this file, README, [ROADMAP.md](ROADMAP.md), and relevant technical docs; read the Drive handoff, unified roadmap, and applicable curriculum plans.
 2. Fetch the **current** `main` head and newest GitHub Actions runs. Compare to the verified snapshot. Separate **VERIFIED**, **IMPLEMENTED BUT NOT VERIFIED**, **PLANNED**, and **BLOCKED**.
 3. Locate the affected implementation and tests before editing. Prefer small atomic changes, push **directly to main** for this project (no PRs unless explicitly requested).
 4. Run `npm install`, `npm test`, `npm run lint:a11y`, `npm run build`, and `npm run test:a11y` as relevant; the mandatory `.github/workflows/deploy.yml` also runs these and publishes Pages on main pushes.
