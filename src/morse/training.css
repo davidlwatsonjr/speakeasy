@@ -1,0 +1,47 @@
+
+.morse-training{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:13px;overflow-y:auto;padding:4px 1px 14px;color:#e4f2fa}
+.morse-training h2{font:700 clamp(19px,3vw,25px)/1.3 'Outfit Variable',sans-serif;margin:0;color:#fff}
+.morse-training h3{font-size:.95rem;color:#fff;margin:0}
+.morse-training p{margin:4px 0 0;color:#bed2e2;line-height:1.45;font-size:.84rem}
+.morse-training-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.morse-lesson-badge{white-space:nowrap;border:1px solid #62acb4;color:#c6f5eb;padding:7px;border-radius:8px;font-size:.75rem}
+.morse-training-level,.morse-timing-controls,.morse-training-option,.morse-weakness{background:#1b354a;border:1px solid #446980;border-radius:12px;padding:12px}
+.morse-training-level-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.morse-training-level-row span{font-size:.82rem;letter-spacing:.06em;max-width:100%;word-break:break-word;color:#91e9d9}
+.morse-training-meter{height:9px;border-radius:8px;background:#304c5f;overflow:hidden;margin:10px 0}
+.morse-training-meter span{display:block;background:#69dbce;height:100%}
+.morse-training-cards{display:grid;gap:9px}
+.morse-training-option{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.morse-training-option>div{flex:1;min-width:0}.morse-training-option strong{color:#fff}
+.morse-training-option button{min-width:125px;display:flex;align-items:center;justify-content:center;gap:7px}
+.morse-training button:disabled{opacity:.52;cursor:not-allowed}
+.morse-timing-controls{display:grid;gap:9px}
+.morse-timing-controls label,.morse-answer-form label{display:flex;justify-content:space-between;gap:9px;font-size:.8rem}
+.morse-timing-controls label strong{color:#fff}
+.morse-timing-controls input[type=range]{width:100%;min-height:34px;accent-color:#72e3d4}
+.morse-audio-small{display:grid;gap:7px;padding-top:8px;border-top:1px solid #436174}
+.morse-timing-controls button{justify-self:start}
+.morse-training-player{display:grid;gap:15px;align-content:start;flex:1}
+.morse-quiet-button{border:1px solid #7998ad;border-radius:7px;background:transparent;color:#e9f8ff;min-height:44px;padding:8px}
+.morse-audio-prompt{min-height:180px;border:1px solid #6a9dba;background:#163245;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+.morse-audio-prompt>svg{color:#8ee7d8}
+.morse-audio-prompt>strong{font-size:1.25rem;color:#fff}
+.morse-audio-prompt>span{font-size:.8rem;color:#bad9e9}
+.morse-audio-prompt button{display:flex;align-items:center;gap:8px}
+.morse-answer-form{display:grid;gap:10px}
+.morse-answer-row{display:flex;gap:9px}.morse-answer-row input{min-width:0;flex:1;border:1px solid #8caec0;border-radius:8px;background:#102b3e;color:#fff;padding:12px;font-size:1.1rem;min-height:48px}
+.morse-answer-form p{font-size:.78rem}
+.morse-feedback{display:flex;flex-direction:column;gap:10px;border:1px solid #83bbbf;border-radius:12px;padding:16px}
+.morse-feedback.is-incorrect{border-color:#e6b6a6}
+.morse-feedback strong{font-size:1.2rem}.morse-feedback span{color:#c7dde8}
+.morse-feedback button{align-self:stretch}
+.morse-audio-error{color:#ffd2c7!important}
+.morse-training-results{display:grid;gap:15px}
+.morse-result-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.morse-result-stats div{display:flex;flex-direction:column;gap:6px;align-items:center;padding:15px 5px;border:1px solid #6f9eac;border-radius:10px}
+.morse-result-stats strong{font-size:1.45rem;color:#fff}.morse-result-stats span{font-size:.77rem;color:#bcd3e2}
+.morse-training-result-actions{display:flex;gap:8px;flex-wrap:wrap}.morse-training-result-actions button{flex:1}
+.morse-lesson-note{padding:12px;border:1px solid #517e8e;border-radius:9px}
+.enhanced-contrast .morse-training-level,.enhanced-contrast .morse-timing-controls,.enhanced-contrast .morse-training-option,.enhanced-contrast .morse-audio-prompt{background:#000;border-color:#fff}
+@media(max-width:450px){.morse-training-option{flex-direction:column;align-items:stretch}.morse-training-option button{width:100%}.morse-training-heading{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.morse-training *{animation:none!important;transition:none!important}}
