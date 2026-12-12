@@ -75,7 +75,7 @@ try {
   await page.getByRole('heading',{name:'Koch lesson complete'}).waitFor();
   await audit('morse/guided-results');
   await page.getByRole('button',{name:'Training home'}).click();
-  assert.ok(await page.getByText(/Current Koch lesson/).isVisible());
+  assert.ok(await page.locator('.morse-training-level-row strong').getByText('Current Koch lesson',{exact:true}).isVisible());
 
   // Word Recall is a full keyboard-operated quiz with timed symbol-only prompts.
   // Fix Math.random so reloading the link produces the same selected word.
