@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {cloudApi} from './api';
 import {
-  cloudUrl,emailLinkPending,finishEmailLink,loginGoogle,logout,pendingEmail,
+  cloudUrl,magicLinkEnabled,emailLinkPending,finishEmailLink,loginGoogle,logout,pendingEmail,
   requestEmailLink,subscribeAuth,type User
 } from './auth';
 import {
@@ -150,12 +150,12 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
       <button className="primary-action" disabled={busy} onClick={()=>void perform(async()=>{await loginGoogle()})}>
         Sign in with Google
       </button>
-      <form onSubmit={e=>{e.preventDefault();void sendLink();}}>
+      {magicLinkEnabled&&<form onSubmit={e=>{e.preventDefault();void sendLink();}}>
         <label htmlFor="account-email">Email address</label>
         <input id="account-email" type="email" autoComplete="email" required value={email}
           onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/>
         <button className="secondary-action" disabled={busy} type="submit">Email me a sign-in link</button>
-      </form>
+      </form>}
       <button className="account-quiet" onClick={onClose}>Continue as guest</button>
     </>}
     {authLoaded&&user&&!hasLink&&<>
@@ -189,14 +189,14 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
           <small>We’ll preserve a local guest backup before switching.</small>
         </>}
       </div>}
-      <form onSubmit={e=>{e.preventDefault();void sendLink();}}>
+      {magicLinkEnabled&&<form onSubmit={e=>{e.preventDefault();void sendLink();}}>
         <h3>Add email sign-in to this account</h3>
         <p>Link an email address without creating a separate account. Open the email link on this signed-in browser.</p>
         <label htmlFor="account-link-email">Email address</label>
         <input id="account-link-email" type="email" autoComplete="email" value={email} required
           onChange={e=>setEmail(e.target.value)}/>
         <button className="secondary-action" disabled={busy} type="submit">Send linking email</button>
-      </form>
+      </form>}
       <button className="account-quiet" disabled={busy} onClick={()=>void exitAccount()}>Sign out</button>
     </>}
     {error&&<p className="account-error" role="alert">{error}</p>}

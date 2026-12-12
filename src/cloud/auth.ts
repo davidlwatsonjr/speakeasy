@@ -9,6 +9,7 @@ const authDomain=import.meta.env.VITE_SPEAKEASY_FIREBASE_AUTH_DOMAIN;
 const appId=import.meta.env.VITE_SPEAKEASY_FIREBASE_APP_ID;
 const apiUrl=import.meta.env.VITE_SPEAKEASY_API_URL;
 export const cloudEnabled=Boolean(apiKey&&authDomain&&appId&&apiUrl);
+export const magicLinkEnabled=import.meta.env.VITE_SPEAKEASY_MAGIC_LINKS==='true';
 export const cloudUrl:string|undefined=apiUrl;
 const pendingEmailKey='speakeasy:auth:email';
 const pendingLinkKey='speakeasy:auth:link-uid';
