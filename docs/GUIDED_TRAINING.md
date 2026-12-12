@@ -1,6 +1,6 @@
 # SpeakEasy — Shared Guided Training Implementation
 
-**Updated:** December 12, 2026. **Status:** initial guided lessons implemented; verify current GitHub Actions and production deployment before marking the release verified. The prioritized backlog is [ROADMAP.md](ROADMAP.md), and user-facing curriculum design is [ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md).
+**Updated:** December 12, 2026. **Status: VERIFIED** in [Actions 48940257124](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940257124), including Pages deploy on 2026-12-12, SHA `b2d45d2f3f0bacf54bf4be0867d83f942c06b592`. The prioritized backlog is [ROADMAP.md](ROADMAP.md), and user-facing curriculum design is [ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md).
 
 ## Delivered first increments
 
@@ -35,3 +35,7 @@ For any new task verify latest repo head and Actions run, fix CI failures withou
 2. ASL timed receptive fingerspelling with movement-accurate J/Z assets and expert-checked recognition groupings, then manually assessed production rubric.
 3. Shared longer-term retention model and optional progress export/import.
 4. Morse curated natural-language phrase copy remains a cross-track P1 candidate; reassess rather than strictly following one language.
+
+## Release evidence
+
+[GitHub Actions 48940257124](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940257124) succeeded, with 40 unit tests, accessibility lint, Vite production build, offline precache/launch verification and Playwright/axe tests for Braille and ASL guided curricula, Braille composition, progress dialogs, regular flashcard fallback and the existing Morse training. This is automatic regression evidence; manual assistive technology and educator reviews are still pending.

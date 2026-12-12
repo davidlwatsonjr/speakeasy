@@ -27,9 +27,9 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 
 ## Last VERIFIED release
 
-- **Verified application SHA:** `4bbdb05dc19b5da505430e7957f86eaa17813bab` (main on 2026-12-12).
-- **Result:** https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937512665 — completed successfully including Pages deploy.
-- **Checks:** Unit tests including head-copy tier/phrase eligibility and metrics; accessibility lint; TypeScript/Vite build; offline precache and fetch-disabled verification; Playwright/axe browser tests including guided Morse, two-word copy, learning trends, keyboard flow and responsive reflow.
+- **Latest verified application SHA:** `b2d45d2f3f0bacf54bf4be0867d83f942c06b592` (main on 2026-12-12).
+- **Result:** https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940257124 — successful build, automated checks, and Pages deployment.
+- **Checks:** 40 passing unit tests in 9 files; accessibility lint; TypeScript/Vite build; 45-file offline precache and fetch-disabled verification; Playwright/axe browser tests covering guided ASL and Braille recognition, Braille composition, Morse, combinations, keyboard navigation and reflow.
 - **Important:** As soon as other commits land, this snapshot may be stale. Check the current head and Actions results before claiming the latest changes are deployed.
 
 ## Current development increment — progressive head-copy
@@ -41,11 +41,11 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 
 ## Consolidated roadmap and ASL/Braille planning — 2026-12-12
 
-- **IMPLEMENTED–UNVERIFIED (current increment):** Initial guided ASL fingerspelling and visual/uncontracted Braille courses exist in source. Verify latest Actions before claiming the release. Pedagogical stages, asset/standards constraints, test acceptance and scope limitations are in [ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md).
+- **VERIFIED:** Initial guided ASL fingerspelling and visual/uncontracted Braille courses are deployed; see [Actions 48940257124](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940257124). Pedagogical stages, asset/standards constraints, test acceptance and scope limitations are in [ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md).
 - **Priority source of truth:** [ROADMAP.md](ROADMAP.md) combines Morse, ASL, Braille and shared work into one ranked backlog; Google Drive companion [SpeakEasy — Unified Product Roadmap](https://docs.google.com/document/d/13NKmAs1DKRNGLGT9vPUrjZJ_HZDzEpqk6pB0eaPxi0I/edit). Do not create additional independently ranked trackers.
 - **Next development:** Extend Braille guided exercises to words, ASL to timed receptive word sequences, verify J/Z authenticity, and review course content with qualified educators. Foundations and initial guided curricula have been implemented.
 - **Learning boundaries:** ASL fingerspelling is not a complete sign language curriculum. On-screen Braille recognition is not tactile Braille proficiency. Full ASL, contractions and tactile methods need appropriate expert review and media/hardware.
-- **Release baseline:** The latest preplanning production workflow is [48937739628](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937739628), completed successfully at `efc2f7f1cad7b166c69315b8424d251022c71946`. The planning commits do not introduce training functionality.
+- **Release baseline:** The latest preplanning production workflow is [48937739628](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937739628), completed successfully at `efc2f7f1cad7b166c69315b8424d251022c71946`. The planning commits preceded the verified guided-course implementation.
 
 ## Planned, not yet implemented
 
