@@ -41,9 +41,9 @@ export function reconcile(
   if(remote===baseline)return 'upload';
   return 'conflict';
 }
-export interface SyncBaseline {uid:string;revision:Record<CloudKey,number>;values:Snapshot}
+export interface SyncBaseline {uid:string;revisions:Record<CloudKey,number>;values:Snapshot}
 export function initialBaseline(uid:string):SyncBaseline{
-  return {uid,revision:Object.fromEntries(CLOUD_KEYS.map(key=>[key,0])) as Record<CloudKey,number>,values:emptySnapshot()};
+  return {uid,revisions:Object.fromEntries(CLOUD_KEYS.map(key=>[key,0])) as Record<CloudKey,number>,values:emptySnapshot()};
 }
 export function localAccountKey(uid:string):string{return 'speakeasy:cloud:account:'+uid}
 export function guestBackupKey():string{return 'speakeasy:cloud:guest:v1'}
@@ -51,8 +51,8 @@ export function parseBaseline(raw:string|null,uid:string):SyncBaseline|null{
   if(!raw)return null;
   try{
     const value=JSON.parse(raw) as SyncBaseline;
-    if(value.uid!==uid||!value.values||!value.revision)return null;
-    if(!isValidSnapshot(value.values)||!CLOUD_KEYS.every(key=>Number.isSafeInteger(value.revision[key])&&value.revision[key]>=0))return null;
+    if(value.uid!==uid||!value.values||!value.revisions)return null;
+    if(!isValidSnapshot(value.values)||!CLOUD_KEYS.every(key=>Number.isSafeInteger(value.revisions[key])&&value.revision[key]>=0))return null;
     return value;
   }catch{return null;}
 }

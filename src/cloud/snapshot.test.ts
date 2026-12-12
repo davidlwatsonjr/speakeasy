@@ -29,7 +29,7 @@ describe('cloud sync snapshot',()=>{
     const b=initialBaseline('uid1');
     expect(parseBaseline(JSON.stringify(b),'uid1')).toEqual(b);
     expect(parseBaseline(JSON.stringify(b),'uid2')).toBeNull();
-    expect(parseBaseline(JSON.stringify({...b,revision:{...b.revision,profile:-1}}),'uid1')).toBeNull();
+    expect(parseBaseline(JSON.stringify({...b,revisions:{...b.revisions,profile:-1}}),'uid1')).toBeNull();
     expect(parseBaseline('bad','uid1')).toBeNull();
     expect(serializeProgress('guided-braille','{"lessonIndex":3}').storageKey).toBe('guided-braille');
     expect(()=>serializeProgress('profile','oops')).toThrow();
