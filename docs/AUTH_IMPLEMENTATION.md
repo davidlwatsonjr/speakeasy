@@ -1,0 +1,75 @@
+# SpeakEasy — Authentication/Sync Implementation Handoff
+
+**Updated:** 2026-12-12. **Status:** source implementation committed, **NOT ENABLED IN PRODUCTION**. Server is not deployed, Firebase Auth providers and GitHub repository variables have not been configured. Do not equate a successful static Pages build with end-to-end cloud sync. [Unified roadmap](ROADMAP.md) decides priorities; [architecture/design](AUTH_SYNC_PLAN.md) has the full user journey and security requirements.
+
+## Source delivered
+
+- `server/api.mjs`: small HTTP API with Firebase ID-token verification injected by `server/index.mjs`, fixed record key allowlist, exact SpeakEasy CORS origin, 60-KiB payload cap, per-record revision compare-and-swap, and deletion tombstones.
+- `server/index.mjs`: Firebase Admin verification (revocation check) and Firestore transaction implementation in dedicated `speakeasyUsers/{uid}/progress/{key}` records. This server **must** run with a least-privilege Cloud Run service account. It is not automatically deployed.
+- `server/api.test.mjs`: Node-native server tests for origins, valid tokens, user isolation, revision conflicts, tombstones and malformed writes. `npm run test:api` runs alongside existing Vitest tests before Pages deployment.
+- `src/cloud/snapshot.ts`, `api.ts`, `sync.ts`: five allowlisted local records only, schema-bound progress snapshots, versioned server reads/writes, per-UID local baselines, offline guest backup, explicit first-sync source selection, 3-way per-record conflict detection, manual keep-device / keep-cloud choices, and cached account data restored across sign-out. No unapproved `localStorage` keys are sent.
+- `src/cloud/auth.ts`: Firebase client login with Google, email-link request and completion, email credential linking to the signed-in Firebase UID, and token retrieval. The email feature is independently gated.
+- `src/cloud/AccountPanel.tsx`: optional accessible Account dialog with sign-in, guest vs cloud progress selection, sync state/Retry, conflict choices, email linking and sign-out.
+- `src/main.tsx`: render Account only if configured, protect incoming email-link action parameters until completion, restore guest data if Firebase session disappears, prevent the older "local delete progress" action from unexpectedly deleting cloud progress.
+- `vitest.config.ts`: excludes Node-native server tests from Vitest, which run separately.
+
+## Configuration gates (no values are present by default)
+
+GitHub repository Variables used **at build time** by `.github/workflows/deploy.yml`:
+- `SPEAKEASY_FIREBASE_API_KEY`: Firebase public web API key.
+- `SPEAKEASY_FIREBASE_AUTH_DOMAIN`: Firebase web Auth domain.
+- `SPEAKEASY_FIREBASE_APP_ID`: Registered SpeakEasy web app ID.
+- `SPEAKEASY_API_URL`: HTTPS URL of deployed SpeakEasy Cloud Run service.
+- `SPEAKEASY_MAGIC_LINKS_ENABLED`: set to literal `true` **only after separate email-link acceptance**.
+
+The static site hides Account unless **all first four** are populated. When enabled, Google is shown; email-link request/linking controls require the independent fifth flag. Link completion remains supported for an outstanding issued link after the flag is turned off.
+
+Firebase setup:
+1. Verify existing Firebase project `davidlwatsonjr`, registered web app, Google provider, permitted domains (including `speakeasy.davidlwatsonjr.com`) and plan. Don't modify Arcade's authentication policies or cloud data.
+2. Provision Firestore if necessary without overwriting unrelated rules or existing collections. Create the dedicated `speakeasyUsers` namespace.
+3. Create a dedicated runtime service account with the **minimum Firestore access** necessary and authorized Firebase Admin token verification. No JSON service-account keys in repo or secrets.
+4. Deploy `server/` as a separate **manually approved** Cloud Run service in an appropriate GCP region. Set `FIREBASE_PROJECT_ID=davidlwatsonjr`, max instances/traffic quotas, budget alerts, and `--allow-unauthenticated` for Cloud Run ingress **because every data route independently verifies Firebase ID tokens**; verify CORS, TLS and service account.
+5. Run backend `npm install && npm test` inside `server/`, and root `npm install && npm test && npm run test:api && npm run lint:a11y && npm run build && npm run test:a11y`. Actual Firestore emulator/live staging tests are still required. Verify the domain, health endpoint, uncredentialed 401 and UID isolation.
+6. Set the first four GitHub repository variables and deploy the static website. Verify Google sign-in and cross-device sync before treating AUTH-1 as released.
+7. Only after Firebase Email/Password + email-link providers, quota/billing, modern action-link configuration, sender/domain and callback on desktop/mobile/PWA are validated, set `SPEAKEASY_MAGIC_LINKS_ENABLED=true` for AUTH-2 rollout. Never enable password login UI.
+
+Example manual deployment (illustrative; confirm account names and permissions first):
+
+```bash
+# From repository root, after required GCP setup and review:
+gcloud run deploy speakeasy-sync --source ./server \
+  --project davidlwatsonjr --region us-east1 \
+  --service-account speakeasy-sync-runtime@davidlwatsonjr.iam.gserviceaccount.com \
+  --set-env-vars FIREBASE_PROJECT_ID=davidlwatsonjr \
+  --min-instances 0 --max-instances 2 --memory 512Mi \
+  --allow-unauthenticated
+```
+
+The command is guidance **only**; no Cloud Run deployment was performed by this implementation session.
+
+## Present sync semantics and limitations
+
+- Guest mode remains available offline. The account controls are hidden until API/Auth config is complete.
+- First sign-in chooses **keep account progress** or **upload current device**; no implicit merge. Guest data is backed up locally before switching.
+- Each stored record is fetched/reconciled independently. Local-only changes upload with CAS; remote-only changes download and rehydrate the React app; divergent simultaneous changes pause for user resolution. The client periodically retries while online and foregrounded, but a last-moment page close may leave changes pending locally.
+- Signed-out account data is cached per UID and can be restored when signing back into that UID, even after an offline sign-out. Restore triggers a subsequent normal conflict check.
+- A conflict can be resolved by explicitly retaining the device or cloud copy; **automatic event-level merge of simultaneous sessions is NOT implemented**, and explicit choice can replace one side. A per-account local backup is kept for cloud replacement. Treat complex two-device reconciliation as a remaining AUTH-3 task.
+- App progress is stored across five keys: profile/general study, Morse learning, Morse timing, ASL guided, Braille guided. Generic `speakeasy:state:v1` may grow larger than 60 KiB; if so the API rejects it and the client keeps a local copy. Splitting that record is a planned scalability hardening task.
+- Cloud progress deletion, account deletion, account export, abuse-rate limits, server quotas, server emulator integration and automatic merge are **not finished**. The current local delete button intentionally refuses to delete while an account is active. **Do not make this available as a broadly advertised production service until required privacy/deletion and security flows are complete.**
+- Email-link sender domain, quota, callback behavior, account linking/recovery, Firebase App Check and email deliverability remain external setup/test gates. Firebase free Spark plans publish low email-link quotas; verify the project itself.
+- **Do not put service account secrets in client Vite variables.** Firebase API keys are intentionally public IDs, unlike server credentials. Do not log one-time action codes or bearer tokens.
+
+## Acceptance checklist (pending, NOT VERIFIED)
+
+- [ ] Deployed isolated backend with least-privilege IAM, Firestore, TLS, CORS, token verification and distinct per-UID records.
+- [ ] Google sign-in from desktop, import existing study progress, load same progress on a second physical device.
+- [ ] Complete tests/lessons in both devices while offline, reconnect and resolve conflicts without losing unseen test history.
+- [ ] Sign out restores guest progress. Sign in as different account never exposes prior user's records. Revoke session restores guest UI.
+- [ ] Automatic periodic sync, retry, and app reload produce no duplicate sessions or level regression.
+- [ ] Magic-link receive on same and different browser, resend, expired/used link, linked Google UID, installed PWA on mobile.
+- [ ] Firebase quotas/billing/abuse controls and account deletion/export semantics approved.
+- [ ] Full staging emulator integration and manual multi-device tests. GitHub Actions build success **alone is insufficient**.
+
+## Repo handoff rule
+
+Update `ROADMAP.md`, `PROJECT_HANDOFF.md`, this file and the Google Drive SpeakEasy project status after any operational/configuration change. Record exact workflow and backend deployment evidence. The next engineer must not mistake this source implementation for active production cloud persistence.
