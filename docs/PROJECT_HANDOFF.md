@@ -14,6 +14,7 @@
 - **Unified product roadmap (all learning systems):** [docs/ROADMAP.md](ROADMAP.md) and [Google Drive roadmap](https://docs.google.com/document/d/13NKmAs1DKRNGLGT9vPUrjZJ_HZDzEpqk6pB0eaPxi0I/edit)
 - **Guided ASL and Braille curriculum design:** [ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md)
 - **Guided training implementation:** [GUIDED_TRAINING.md](GUIDED_TRAINING.md)
+- **Authentication and cross-device sync plan (PLANNED):** [AUTH_SYNC_PLAN.md](AUTH_SYNC_PLAN.md)
 - **Morse implementation details:** [docs/MORSE_TRAINING.md](MORSE_TRAINING.md)
 - **Repo overview:** [README.md](../README.md)
 
@@ -47,9 +48,18 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 - **Learning boundaries:** ASL fingerspelling is not a complete sign language curriculum. On-screen Braille recognition is not tactile Braille proficiency. Full ASL, contractions and tactile methods need appropriate expert review and media/hardware.
 - **Release baseline:** The latest preplanning production workflow is [48937739628](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937739628), completed successfully at `efc2f7f1cad7b166c69315b8424d251022c71946`. The planning commits preceded the verified guided-course implementation.
 
+## Authentication and cloud-sync plan — 2026-12-12
+
+- **PLANNED ONLY:** SpeakEasy has no sign-in, no Firebase configuration, no cloud-save API, and no cross-device user-progress synchronization. All progress remains local. Do not claim that Google or email login is working here.
+- [AUTH_SYNC_PLAN.md](AUTH_SYNC_PLAN.md) documents an **optional guest-first** Firebase Google sign-in plus email magic link, account/provider linking, UID isolation, local-first autosave, explicit guest import, revisioned conflict reconciliation, offline retention, deletion/export, security and rollout test matrix.
+- **Verified Arcade reuse boundary:** Arcade already has Google sign-in and a Firebase-token-verified Cloud Run/Firestore cloud-save API. Arcade email magic links remain **planned**, not implemented. Reuse patterns and possibly a carefully extracted service abstraction, but keep SpeakEasy's cloud namespace, CORS and storage separate from Arcade games.
+- **Priority:** P1; implement AUTH-0 architecture/quotas and AUTH-1 Google+real sync after the near-term guided word-learning and correctness work, then AUTH-2 magic links and AUTH-3 robust recovery. Do not deliver an auth button without persisted cross-device data.
+- **Quota risk:** Firebase's published Spark quota is 5 sign-in emails/day; check the project's actual tier and production capacity before enabling the link flow. Preserve existing guest/offline capability on all errors.
+- **Current verification:** Planning and docs only. New documentation commit must be checked independently; current last verified application release is [Actions 48940492904](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940492904).
+
 ## Planned, not yet implemented
 
-All outstanding work is prioritized in [ROADMAP.md](ROADMAP.md); no separate per-feature ranked backlog should override it. The next release target is guided word/sentence work and content review after the initial Braille/ASL lesson release is verified. Morse meaningful phrase-copy, retention and sending remain queued based on that shared roadmap.
+All outstanding work is prioritized in [ROADMAP.md](ROADMAP.md); no separate per-feature ranked backlog should override it. The next release target is guided word/sentence work and content review, then the P1 optional-auth/cross-device sync vertical slice with Google first and email magic links second. Morse meaningful phrase-copy, retention and sending remain queued based on that shared roadmap.
 
 Do not claim the pending work has shipped. Commercial/monetization planning is private and must not be placed in the public repo.
 

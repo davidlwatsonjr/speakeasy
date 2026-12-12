@@ -23,6 +23,17 @@ Rank each candidate by (a) real learning benefit / skill gap, (b) learner reach 
 - General Study/Test/Type, visual ASL alphabet and Braille cells, multi-language selection, accessibility regression tests, offline PWA: **VERIFIED** through that workflow.
 - ASL Guided Training and Braille Guided Training: **VERIFIED** in Actions 48940257124, including Pages deployment.
 
+## P1 — Optional accounts, magic links, and cross-device learning continuity
+
+**Status: PLANNED, no authentication or cloud sync exists in SpeakEasy.** See [AUTH_SYNC_PLAN.md](AUTH_SYNC_PLAN.md) for architectural and test specifications. This is a **shared product foundation**, not a fourth learning system. Place the first complete auth/sync vertical slice **after urgent learning-accuracy/accessibility fixes and the next short guided word/phrase increment**, but **before advanced ASL video, Braille contractions/tactile integrations or Morse sending/radio work**. Reevaluate if users start relying on multi-device progress sooner.
+
+1. **AUTH-0 (P1):** Validate Firebase configuration, security and billing limits. Decide separate SpeakEasy API vs safely shared versioned Cloud Run primitives, data schemas, import and conflict rules. Keep the Arcade API's data and scopes isolated.
+2. **AUTH-1 (P1):** Add optional Google login and **real cloud sync** for existing Morse, ASL, Braille and general Study/Test/Type progress. Guest mode stays first-class and offline, even when cloud is down. First login offers an explicit guest-import/keep-cloud choice; versioned sync prevents lost/duplicate events.
+3. **AUTH-2 (P1):** Add email **magic-link/passwordless** login beside Google, including cross-device completion, expired-link handling, account linking to the same Firebase UID, safe provider-conflict handling and PWA/browser validation. Never identify or merge data by an email address string alone.
+4. **AUTH-3 (P1/P2):** Harden multi-device concurrency and offline retries, account deletion/export, provider recovery, local-vs-cloud deletion, quotas and a clear sync status. Verify both-browser/mobile manual scenarios.
+
+**Critical rollout dependency:** Firebase documentation currently lists **5 email-link sign-in emails/day on Spark**, so verify plan and delivery quota before enabling production magic links; Blaze has a higher published allowance, but do not assume billing is enabled. Use modern Firebase email-link action URLs, not deprecated Dynamic Links. The authentication project may be shared with Arcade, but **SpeakEasy data and backend authorization must be isolated**. See [Firebase email-link docs](https://firebase.google.com/docs/auth/web/email-link-auth) and [published quota limits](https://firebase.google.com/docs/auth/limits).
+
 ## Ordered cross-track backlog
 
 | Order | Track | Deliverable | Status | Rationale / gating |
@@ -31,6 +42,7 @@ Rank each candidate by (a) real learning benefit / skill gap, (b) learner reach 
 | 1 | Shared | Reusable guided-curriculum contracts: lesson definitions, separate progress, review/confusion stats, criteria, accessible drill shell and 320px/zoom/offline tests | VERIFIED | One small common engine before duplicating Morse UI. |
 | 2 | Braille | Guided **visual six-dot / uncontracted** alphabet course: dot numbering, A–J patterns then K–T and U–Z, confusing cells, read/write cells, numbers, typed word recognition | PARTIALLY VERIFIED | Complete content already exists, low asset risk, high utility. |
 | 3 | ASL | Guided **fingerspelling** alphabet course: handshape families, J/Z movement, receptive discrimination, slowed timed letter sequences, 3–9 letter words, expression practice guidance | PARTIALLY VERIFIED | Builds on existing SVGs; verify motion accuracy and consent/licensing. |
+| 3A | Shared / Auth | Optional Google sign-in and synced learning state, then email magic links and provider linking; local-first conflict-safe migration | PLANNED | P1 foundation for cross-device continuity; ship a verified cloud-sync vertical slice before advanced curricula. See [AUTH_SYNC_PLAN.md](AUTH_SYNC_PLAN.md). |
 | 4 | Morse | Natural-language phrase copy (curated offline strings), graded speed and interleaved retention, learner evaluation | PLANNED | Improve meaningful comprehension, not arbitrary two-word pairs. |
 | 5 | Shared | More robust spaced-retrieval schedule across systems, practice history/trends in Progress, import/export data format | PLANNED | Add only after one or more guided courses produce meaningful data. |
 | 6 | Braille | UEB capitalization, number mode, punctuation; uncontracted sentences; six-key entry on keyboard/mobile; distinguish visual vs tactile | PLANNED | Requires validated UEB sequences and accessible input model. |
@@ -87,7 +99,7 @@ Per learner and per system: lesson completion rate, first-try symbol/word accura
 
 ## Continuity / next action
 
-Next implementation: **Braille whole-word recognition and review, ASL timed word sequences with accurate J/Z movement**, plus educator/asset validation; then Morse natural-language phrase copy and retention. Track CI outcomes and treat defects as higher priority. After each substantial change update this file, `docs/PROJECT_HANDOFF.md`, relevant technical docs and Google Drive project handoff + roadmap; link verified commits and Actions outcomes. See `docs/ASL_BRAILLE_GUIDED.md` for story-level spec.
+Next implementation: **Braille whole-word recognition and review, ASL timed word sequences with accurate J/Z movement**, plus educator/asset validation. Then prioritize **AUTH-0/1 optional sign-in plus real cloud sync**, followed by AUTH-2 magic links, before the deeper specialist-dependent training phases. Morse natural-language phrase copy and retention remain important P1 work to interleave. Track CI outcomes and treat defects as higher priority. After each substantial change update this file, `docs/PROJECT_HANDOFF.md`, relevant technical docs and Google Drive project handoff + roadmap; link verified commits and Actions outcomes. See `docs/ASL_BRAILLE_GUIDED.md` for story-level spec.
 
 ## Implementation increment — December 12, 2026
 
