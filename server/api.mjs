@@ -47,7 +47,7 @@ export function createHandler({verify,store,origin=ORIGIN,limit=MAX_BYTES}){
     try{
       if(req.method==='GET'){
         const current=await store.read(uid,key);
-        if(!current||current.deleted){error(res,404,'not_found');return;}
+        if(!current){error(res,404,'not_found');return;}
         send(res,200,current);return;
       }
       const body=await safeJson(req,limit);
