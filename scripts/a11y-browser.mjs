@@ -77,6 +77,35 @@ try {
   await page.getByRole('button',{name:'Training home'}).click();
   assert.ok(await page.locator('.morse-training-level-row strong').getByText('Current Koch lesson',{exact:true}).isVisible());
 
+  // Advanced learners can select copy difficulty without any network service.
+  // Seed local lesson state deliberately; do not contaminate subsequent tests.
+  await page.goto(ORIGIN+'/?course=morse&mode=study');
+  await page.evaluate(()=>{
+    localStorage.setItem('speakeasy:morse-training:v1',JSON.stringify({lesson:39,qualifyingPasses:0,stats:{},history:[]}));
+    localStorage.setItem('speakeasy:morse-timing:v1',JSON.stringify({characterWpm:35,effectiveWpm:30,frequency:650,volume:0}));
+  });
+  await page.reload();
+  await page.getByRole('heading',{name:'Morse Training',level:2}).waitFor();
+  await page.getByRole('button',{name:'Two-word copy'}).click();
+  await page.getByRole('button',{name:'Practice copy'}).click();
+  await page.getByRole('heading',{name:'Head copy'}).waitFor();
+  await audit('morse/phrase-copy-playback');
+  const copyInput=page.getByRole('textbox',{name:'Your answer'});
+  await page.waitForFunction(()=>document.querySelector('#morse-answer')?.disabled===false,{timeout:20000});
+  await copyInput.fill('HELLO WORLD');
+  await page.getByRole('button',{name:'Check'}).click();
+  await page.getByRole('button',{name:'Next sound'}).waitFor();
+  await audit('morse/phrase-copy-feedback');
+  await page.getByRole('button',{name:'End session'}).click();
+  await page.getByRole('heading',{name:'Practice complete'}).waitFor();
+  await page.getByRole('button',{name:'Training home'}).click();
+  await page.getByRole('heading',{name:'Recent listening progress'}).waitFor();
+  await audit('morse/listening-trends');
+  await page.evaluate(()=>{
+    localStorage.removeItem('speakeasy:morse-training:v1');
+    localStorage.removeItem('speakeasy:morse-timing:v1');
+  });
+
   // Word Recall is a full keyboard-operated quiz with timed symbol-only prompts.
   // Fix Math.random so reloading the link produces the same selected word.
   await page.addInitScript(() => { Math.random = () => 0.42; });
