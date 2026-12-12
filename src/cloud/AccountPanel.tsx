@@ -5,7 +5,7 @@ import {
   requestEmailLink,subscribeAuth,type User
 } from './auth';
 import {
-  ACTIVE_ACCOUNT_KEY,activateAccount,activatedAccount,localCopyExists,replaceCloud,
+  ACTIVE_ACCOUNT_KEY,activateAccount,activatedAccount,cacheAccountData,canRestoreAccount,restoreAccountData,localCopyExists,replaceCloud,
   replaceLocal,restoreGuest,syncAccount,syncErrorMessage
 } from './sync';
 import './account.css';
@@ -100,6 +100,7 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
     await perform(async()=>{
       // Keep the signed-in copy in its account baseline until the next sign-in.
       if(syncState==='conflict'&&!window.confirm('There is an unresolved sync conflict. Sign out anyway?'))return;
+      if(active)cacheAccountData(user!.uid);
       await logout();
       restoreGuest();
       setUser(null);setActive(false);
@@ -180,6 +181,11 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
           <button className="secondary-action" disabled={busy} onClick={()=>void activate('upload')}>
             Use this device’s progress
           </button>
+          {canRestoreAccount(user.uid)&&<button className="secondary-action" disabled={busy}
+            onClick={()=>{
+              restoreAccountData(user.uid);
+              window.location.reload();
+            }}>Resume my previous session on this device</button>}
           <small>We’ll preserve a local guest backup before switching.</small>
         </>}
       </div>}

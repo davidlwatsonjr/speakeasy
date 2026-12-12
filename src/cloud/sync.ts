@@ -111,4 +111,21 @@ export function syncErrorMessage(error:unknown):CloudState{
   return {status:'offline',message:'Could not sync. Local progress remains saved.'};
 }
 export function localCopyExists(){return CLOUD_KEYS.some(key=>readSnapshot()[key]!==null)}
+export const accountCacheKey=(uid:string)=>'speakeasy:cloud:cached:'+uid;
+export function cacheAccountData(uid:string){
+  localStorage.setItem(accountCacheKey(uid),JSON.stringify(readSnapshot()));
+}
+export function canRestoreAccount(uid:string){
+  try{
+    const raw=localStorage.getItem(accountCacheKey(uid));
+    return Boolean(raw&&loadBaseline(uid)&&isValidSnapshot(JSON.parse(raw) as Snapshot));
+  }catch{return false}
+}
+export function restoreAccountData(uid:string){
+  if(!canRestoreAccount(uid))throw new Error('No saved account session found.');
+  const snapshot=JSON.parse(localStorage.getItem(accountCacheKey(uid))!) as Snapshot;
+  saveGuest();
+  applySnapshot(snapshot);
+  localStorage.setItem(ACTIVE_ACCOUNT_KEY,uid);
+}
 export function localBackupKeyFor(uid:string){return localAccountKey(uid)}
