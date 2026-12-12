@@ -22,7 +22,7 @@ try {
       await page.getByRole('button',{name:new RegExp('Mode: '+mode[0].toUpperCase()+mode.slice(1))}).waitFor();
       await audit(course+'/'+mode);
       if(mode==='study'&&course==='morse'){
-        await page.getByRole('heading',{name:'Morse Training'}).waitFor();
+        await page.getByRole('heading',{name:'Morse Training',level:2}).waitFor();
         await audit('morse/guided-home');
         assert.ok(await page.getByRole('button',{name:/Start lesson/}).isVisible());
         await page.getByRole('button',{name:'Flashcards',exact:true}).click();
@@ -57,7 +57,7 @@ try {
   // character yields feedback; unfinished work can be ended without changing
   // the user's existing flashcard mastery.
   await page.goto(ORIGIN+'/?course=morse&mode=study');
-  await page.getByRole('heading',{name:'Morse Training'}).waitFor();
+  await page.getByRole('heading',{name:'Morse Training',level:2}).waitFor();
   assert.ok(await page.getByRole('button',{name:'Unlock later'}).isDisabled());
   await page.getByRole('button',{name:/Start lesson/}).click();
   await page.getByText('Koch listening').waitFor();
