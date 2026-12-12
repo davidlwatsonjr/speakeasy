@@ -1,6 +1,6 @@
 # Morse training architecture and delivery
 
-Status: Implemented phases 1–3 and expanded phase 4 (December 2026); new update pending CI verification. The curriculum is optional, does not gate ordinary Study/Test/Type, and is only offered when Morse is the sole selected system.
+Status: Implemented phases 1–3 and expanded phase 4 (December 2026); verified successfully in GitHub Actions run 48937512665 on 2026-12-12. The curriculum is optional, does not gate ordinary Study/Test/Type, and is only offered when Morse is the sole selected system.
 
 ## Instructional foundation
 - Koch: audio-first character recognition, K/M first, one character added per level. 39 levels covering 40 characters in a configurable ordered dataset.
@@ -34,3 +34,7 @@ Pending: curated multiword phrases and sentences, sending/keying with timing fee
 ARRL learning Morse code: https://www.arrl.org/Learning-Morse-Code
 ARRL Farnsworth timing standard: https://www.arrl.org/files/file/Technology/x9004008.pdf
 Koch method ordering: https://learnmorse.app/learn/koch-method/
+
+## Verified release — December 12, 2026
+
+Head-copy tiers, two-word playback, progress trends and optional speed suggestions passed the full GitHub Actions pipeline (unit tests, static accessibility, build/offline verification, Playwright/axe including new phrase-copy flow, and Pages publish) at `4bbdb05dc19b5da505430e7957f86eaa17813bab`. Workflow: https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937512665. Continue tracking improvements in the shared project handoff.

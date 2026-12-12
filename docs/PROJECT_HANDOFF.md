@@ -24,9 +24,9 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 
 ## Last VERIFIED release
 
-- **Verified SHA:** `29ca302d5069a726e48e52264240ec34905f21e7` (main on 2026-12-12).
-- **Result:** https://github.com/davidlwatsonjr/speakeasy/actions/runs/48936179872 — completed successfully including Pages deploy.
-- **Checks:** 32 unit tests; accessibility lint; TypeScript/Vite build; offline precache and fetch-disabled verification; Playwright/axe browser tests including guided Morse audio/answer/results, keyboard flow and responsive reflow.
+- **Verified application SHA:** `4bbdb05dc19b5da505430e7957f86eaa17813bab` (main on 2026-12-12).
+- **Result:** https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937512665 — completed successfully including Pages deploy.
+- **Checks:** Unit tests including head-copy tier/phrase eligibility and metrics; accessibility lint; TypeScript/Vite build; offline precache and fetch-disabled verification; Playwright/axe browser tests including guided Morse, two-word copy, learning trends, keyboard flow and responsive reflow.
 - **Important:** As soon as other commits land, this snapshot may be stale. Check the current head and Actions results before claiming the latest changes are deployed.
 
 ## Current development increment — progressive head-copy
@@ -34,7 +34,7 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 - **Implementation:** `src/morse/headCopy.ts` and `src/morse/MorseTraining.tsx` now provide three audio-only head-copy tiers: short 3–4 letter words, longer 5–7 letter words, and two-word groups (3–6 letters per word). Each tier is unlocked only if the existing Koch character set supports sufficient dictionary words. No new word lists or network dependencies.
 - **Evidence:** `src/morse/headCopy.test.ts` checks learned alphabet gating, generated two-word material, recent-session trend calculations, and speed suggestions; `scripts/a11y-browser.mjs` exercises the new controls, playback/answer flow and listening-history display.
 - **Progress:** Last-ten-session aggregate accuracy, replays per prompt and time per prompt; a voluntary +1 effective-WPM suggestion only after two qualifying head-copy sessions (>=80% correct, <=1 replay per prompt).
-- **Verification status:** IMPLEMENTED, awaiting final green GitHub Actions run for the new release. Refer to latest `main` Actions checks rather than treating this section as confirmation of deployment.
+- **Verification status:** VERIFIED in successful workflow [48937512665](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937512665), including GitHub Pages deployment on 2026-12-12.
 
 ## Planned, not yet implemented
 
