@@ -1,0 +1,16 @@
+.account-panel{display:grid;gap:14px;padding:14px 16px 18px;min-height:0;overflow-y:auto}
+.account-panel p{margin:0;color:#c7dce9;line-height:1.45}
+.account-panel form,.account-choose,.account-sync-state{display:grid;gap:10px;padding:12px;border:1px solid #597c90;border-radius:10px}
+.account-panel h3{margin:0;font-size:.98rem;color:#fff}
+.account-panel label{font-size:.82rem;font-weight:700}
+.account-panel input{min-height:44px;min-width:0;width:100%;padding:9px 11px;border:1px solid #a4bdca;border-radius:7px;background:#173246;color:#fff}
+.account-panel .primary-action,.account-panel .secondary-action{min-height:44px;width:100%}
+.account-panel button{cursor:pointer}
+.account-panel button:disabled{opacity:.55;cursor:wait}
+.account-panel .account-quiet{background:none;color:#e3f4fa;border:1px solid #7998ac;border-radius:8px;min-height:44px}
+.account-panel small,.account-footnote{color:#b2cdda;font-size:.76rem}
+.account-panel .account-error{color:#ffd2c6}.account-panel .account-notice{color:#b2f6db}
+.account-conflict-actions{display:grid;gap:8px}
+.account-conflict-actions button{min-height:44px;background:#1d4355;color:white;border:1px solid #a2cad3;border-radius:7px}
+.account-dialog[open]{width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+@media(max-height:560px){.account-dialog[open]{max-height:calc(100dvh - 12px)}}
