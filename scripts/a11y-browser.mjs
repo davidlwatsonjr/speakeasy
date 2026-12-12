@@ -67,7 +67,7 @@ try {
     const input=page.getByRole('textbox',{name:'Type the character'});
     await input.fill('A');
     await page.getByRole('button',{name:'Check',exact:true}).click();
-    await page.getByText(/The answer was/).waitFor();
+    await page.locator('.guided-feedback').waitFor();
     await audit(course+'/guided-feedback');
     await page.getByRole('button',{name:'End lesson'}).click();
     await page.getByRole('heading',{name:'Learning path'}).waitFor();
