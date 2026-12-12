@@ -1,6 +1,6 @@
 # SpeakEasy — Unified Product Roadmap
 
-**Owner:** SpeakEasy project. **Reviewed:** 2026-12-12. **Status:** planning update; no ASL/Braille guided program has been implemented.
+**Owner:** SpeakEasy project. **Reviewed:** 2026-12-12. **Status:** guided lesson foundation plus initial ASL and Braille courses implemented; verify latest CI before claiming deployment.
 
 **This is the single canonical cross-feature roadmap.** Prioritization and status live here; dedicated curricula record pedagogy and acceptance criteria. The Google Drive *Projects/SpeakEasy — Unified Roadmap* is the readable companion, not a competing tracker. New agents should read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md), then this document.
 
@@ -21,16 +21,16 @@ Rank each candidate by (a) real learning benefit / skill gap, (b) learner reach 
 - Morse guided Koch/Farnsworth, adaptive recognition, short/long word head copy, two-word copy, recent listening metrics, optional speed suggestion: **VERIFIED** in [Actions run 48937512665](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937512665), feature SHA `4bbdb05dc19b5da505430e7957f86eaa17813bab`.
 - Subsequent documentation handoff commit `efc2f7f1cad7b166c69315b8424d251022c71946` also **VERIFIED** in [Actions run 48937739628](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937739628).
 - General Study/Test/Type, visual ASL alphabet and Braille cells, multi-language selection, accessibility regression tests, offline PWA: **VERIFIED** through that workflow.
-- ASL Guided Training and Braille Guided Training: **PLANNED ONLY**.
+- ASL Guided Training and Braille Guided Training: **IMPLEMENTED–UNVERIFIED** in this release increment (update status after CI and Pages verification).
 
 ## Ordered cross-track backlog
 
 | Order | Track | Deliverable | Status | Rationale / gating |
 | --- | --- | --- | --- | --- |
-| 0 | Shared | Audit gaps in existing ASL/Braille assets and semantics; correct stale README description of removed Type decode mode | PLANNED | Low-cost foundation; avoid teaching incorrect symbols. |
-| 1 | Shared | Reusable guided-curriculum contracts: lesson definitions, separate progress, review/confusion stats, criteria, accessible drill shell and 320px/zoom/offline tests | PLANNED | One small common engine before duplicating Morse UI. |
-| 2 | Braille | Guided **visual six-dot / uncontracted** alphabet course: dot numbering, A–J patterns then K–T and U–Z, confusing cells, read/write cells, numbers, typed word recognition | PLANNED | Complete content already exists, low asset risk, high utility. |
-| 3 | ASL | Guided **fingerspelling** alphabet course: handshape families, J/Z movement, receptive discrimination, slowed timed letter sequences, 3–9 letter words, expression practice guidance | PLANNED | Builds on existing SVGs; verify motion accuracy and consent/licensing. |
+| 0 | Shared | Audit gaps in existing ASL/Braille assets and semantics; correct stale README description of removed Type decode mode | PARTIALLY IMPLEMENTED | Low-cost foundation; avoid teaching incorrect symbols. |
+| 1 | Shared | Reusable guided-curriculum contracts: lesson definitions, separate progress, review/confusion stats, criteria, accessible drill shell and 320px/zoom/offline tests | IMPLEMENTED–UNVERIFIED | One small common engine before duplicating Morse UI. |
+| 2 | Braille | Guided **visual six-dot / uncontracted** alphabet course: dot numbering, A–J patterns then K–T and U–Z, confusing cells, read/write cells, numbers, typed word recognition | PARTIALLY IMPLEMENTED | Complete content already exists, low asset risk, high utility. |
+| 3 | ASL | Guided **fingerspelling** alphabet course: handshape families, J/Z movement, receptive discrimination, slowed timed letter sequences, 3–9 letter words, expression practice guidance | PARTIALLY IMPLEMENTED | Builds on existing SVGs; verify motion accuracy and consent/licensing. |
 | 4 | Morse | Natural-language phrase copy (curated offline strings), graded speed and interleaved retention, learner evaluation | PLANNED | Improve meaningful comprehension, not arbitrary two-word pairs. |
 | 5 | Shared | More robust spaced-retrieval schedule across systems, practice history/trends in Progress, import/export data format | PLANNED | Add only after one or more guided courses produce meaningful data. |
 | 6 | Braille | UEB capitalization, number mode, punctuation; uncontracted sentences; six-key entry on keyboard/mobile; distinguish visual vs tactile | PLANNED | Requires validated UEB sequences and accessible input model. |
@@ -87,4 +87,10 @@ Per learner and per system: lesson completion rate, first-try symbol/word accura
 
 ## Continuity / next action
 
-First next implementation: **Phase A small reusable lesson/progress contracts and Phase B Braille visual v1**; revisit ASL asset requirements in parallel, and treat critical quality issues as interruptions that outrank roadmap order. After each substantial change update this file, `docs/PROJECT_HANDOFF.md`, relevant technical docs and Google Drive project handoff + roadmap; link verified commits and Actions outcomes. See `docs/ASL_BRAILLE_GUIDED.md` for story-level spec.
+Next implementation: **Braille whole-word recognition and review, ASL timed word sequences with accurate J/Z movement**, plus educator/asset validation; then Morse natural-language phrase copy and retention. Track CI outcomes and treat defects as higher priority. After each substantial change update this file, `docs/PROJECT_HANDOFF.md`, relevant technical docs and Google Drive project handoff + roadmap; link verified commits and Actions outcomes. See `docs/ASL_BRAILLE_GUIDED.md` for story-level spec.
+
+## Implementation increment — December 12, 2026
+
+**Implemented, CI pending:** `src/guided/curriculum.ts`, `progress.ts`, `GuidedTraining.tsx`, `guided.css` and unit/browser tests now provide a small shared lesson contract, local per-course progress and contextual Guided/Flashcards selector in Study for ASL and Braille. Braille includes six-dot orientation, alphabet groups, composition via six accessible toggles, digits (with indicator); ASL provides staged handshape recognition and J/Z motion notes. Each course uses 15 prompts and two passing sessions at >=90% to unlock the next stage. Progress is separate from existing Morse/general state. See [GUIDED_TRAINING.md](GUIDED_TRAINING.md).
+
+**Not yet delivered:** ASL timed fingerspelling words, expressive production scoring, authentic signer videos, Braille whole-word guided recognition, tactile learning, UEB capitalization/contractions, long-term spaced scheduling. Prioritization remains owned by this roadmap; do not call these initial courses full ASL or tactile Braille instruction.

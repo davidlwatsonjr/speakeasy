@@ -2,7 +2,7 @@
 
 > **Project continuity:** Start at [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) for verified state, priorities, repo and Google Drive documents. Update the handoff in both places after material work.
 
-> **Single feature roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md) covers Morse, ASL and Braille together. [Guided ASL/Braille proposal](docs/ASL_BRAILLE_GUIDED.md) is **planned, not implemented**.
+> **Single feature roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md) covers Morse, ASL and Braille together. Braille and ASL now have initial guided courses; see [guided training implementation](docs/GUIDED_TRAINING.md) for scope and current verification.
 
 **Learn a new way to communicate.** A static, mobile-first React + TypeScript learning app for ASL fingerspelling, visual uncontracted English Braille, and International Morse code.
 
@@ -10,7 +10,7 @@
 
 - **Study:** Flip cards, reverse front/back, save favorites, self-rate, track mastery.
 - **Test:** Letters or words; symbol-to-text and text-to-symbol; 10 questions, 60-second sprint, or 3-minute session. Words read from symbols are typed; reverse questions offer four choices. Results include accuracy, mean response time, correct answers/minute, and correct characters/minute.
-- **Type:** Convert text to handshape, Braille, or Morse displays. Morse code and Braille Unicode can also be decoded; Morse decode mode includes a dot/dash keypad. Optional Morse audio is available across ASL, Braille and Morse in Study, Test and Type. The shared toggle is saved locally; Study plays the current card (with Replay), Test plays an optional clue, and Type has on-demand playback of the source or decoded text. Browser Web Audio generates the tones offline.
+- **Type:** Encode-only text conversion to ASL fingerspelling, visual Braille and Morse representations; selecting Type focuses/selects the input. Morse audio is optional in Settings, and dedicated Morse listening exercises generate tones offline.
 - Saved progress, favorites, audio preference, and last 50 test sessions remain in localStorage, with a compatible local progress key. No account or data collection.
 
 ## Notes
@@ -46,7 +46,7 @@ SpeakEasy is a static progressive web app. Every feature (Study, Test, Type, loc
 
 - Fonts (DM Sans and Outfit) are bundled locally from Fontsource, not loaded from Google Fonts.
 - The build enumerates every published file, creates a revision-specific precache, and checks its completeness. A failed cache installation leaves the prior working version active.
-- The footer shows **Saved for offline use** when the browser has an active service worker; only then should you disconnect. For a first-time installation, remain online until it changes from **Preparing offline files…**.
+- There is no visible offline-status banner. Open the app online at least once and allow the service worker to cache the application before testing offline.
 - To test, launch the app online and wait for that status, switch to airplane mode, completely close it, reopen from your home screen, and exercise all three modes and J/Z diagrams. Your quiz scores and favorites remain on the device.
 - Progress is in localStorage. Private browsing, clearing site data, or changing devices can erase it. The first visit on a new device still requires a connection; GitHub Pages cannot be visited offline before the app is cached.
 - External links and app updates require internet. The application itself makes no requests to third-party services during use.
@@ -64,13 +64,13 @@ Use root query parameters rather than path-based client routes, so GitHub Pages 
 - `/?course=asl&mode=study&card=J` opens the J flashcard.
 - `/?course=braille&mode=study&filter=numbers&card=3&reverse=1` opens a reversed number card.
 - `/?course=morse&mode=test&unit=word&direction=decode&length=60` preconfigures a 60-second word test. The learner must press Start.
-- `/?course=braille&mode=type&direction=decode` opens the Braille decoder.
+- `/?course=braille&mode=type` opens Braille encoding (Type is encode-only).
 
-The URL follows course, mode, and public study card or test configuration. Browser Back/Forward restores course and mode entries; changes within a mode replace the current URL. The link icon copies the active view. Favorites and review filters refer only to each device's own deck, and their current cards are never serialized. Typed messages, audio preferences, quiz attempts, and progress stay local. Unknown or unsupported parameters fall back safely. Installed-app shortcuts open each course where supported. The guide reference charts link directly to individual cards. Query variants retain the homepage canonical for SEO.
+The URL follows course, mode, and public study card or test configuration. Browser Back/Forward restores course and mode entries; changes within a mode replace the current URL. The app no longer exposes a copy-link control; addresses can still be copied from the browser. Favorites and review filters refer only to each device's own deck, and their current cards are never serialized. Typed messages, audio preferences, quiz attempts, and progress stay local. Unknown or unsupported parameters fall back safely. Installed-app shortcuts open each course where supported. The guide reference charts link directly to individual cards. Query variants retain the homepage canonical for SEO.
 
 ## Accessibility
 
-The app targets WCAG 2.2 AA. Keyboard-accessible tabs, native modal focus containment, non-color answer feedback, readable symbol descriptions, responsive reflow and local accessibility preferences are supported. Timed tests are optional; a 10-question untimed session and accuracy-only display are available. Morse speed and volume are adjustable offline. Automated checks do not by themselves establish WCAG conformance; manual screen-reader, zoom and assistive-technology testing remain necessary. ASL descriptions are supplementary to visual handshapes; Braille is visual or dot-position instruction, not tactile instruction.
+The app targets WCAG 2.2 AA. Keyboard-accessible custom selectors, guided lessons, native modal focus containment, non-color answer feedback, readable symbol descriptions, responsive reflow and local accessibility preferences are supported. Timed tests are optional; a 10-question untimed session and accuracy-only display are available. Morse speed and volume are adjustable offline. Automated checks do not by themselves establish WCAG conformance; manual screen-reader, zoom and assistive-technology testing remain necessary. ASL descriptions are supplementary to visual handshapes; Braille is visual or dot-position instruction, not tactile instruction.
 
 Run `npm run lint:a11y` for static JSX accessibility checks. After `npm run build` and `npx playwright install chromium`, run `npm run test:a11y` for axe WCAG 2.2 AA checks, keyboard tab and question focus tests, settings dismissal and persistence, and 320 CSS-pixel reflow. Both checks gate Pages deployments.
 
@@ -97,3 +97,9 @@ Code is split into `src/morse/audio`, `src/morse/curriculum`, and `src/morse/Mor
 ### Morse Head Copy progression (December 2026)
 
 Three levels of audio-only copy are gated by the learner's unlocked Koch characters: 3–4 letter words, 5–7 letter words, and two-word groups. Progress summarizes the last ten listening sessions; users may opt in to a suggested 1-WPM effective-speed increase after consistently strong results. The source of truth for current verification and the remaining work is [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md); the technical design is in [docs/MORSE_TRAINING.md](docs/MORSE_TRAINING.md).
+
+## Guided Braille and ASL (December 2026)
+
+When exactly one language is selected in **Study**, **Guided training / Flashcards** is available for Braille and ASL as well as Morse. Braille Guided includes six-dot orientation, A–J / K–T / U–Z, six-dot visual cell composition, and numbers with the numeric indicator. ASL Guided includes alphabet handshape recognition in staged groups, moving-letter notes for J/Z, and mixed alphabet review. Each guided session has 15 prompts; two sessions scoring at least 90% advance. Wrong answers are tracked for review. The progress keys `speakeasy:guided:braille:v1` and `speakeasy:guided:asl:v1` are separate from general card mastery and Morse progress. The separate Progress dialog shows both curricula; deleting local progress clears all guided state.
+
+**Scope:** Visual Braille training does not teach tactile recognition, and static ASL fingerspelling illustrations are not a full ASL language course. Authentic signer videos, contractions, tactile practice, longer words and production assessment remain on the [unified roadmap](docs/ROADMAP.md). Implementation and tests: [docs/GUIDED_TRAINING.md](docs/GUIDED_TRAINING.md).
