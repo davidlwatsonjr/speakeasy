@@ -21,6 +21,12 @@ try {
       await page.goto(ORIGIN+'/?course='+course+'&mode='+mode);
       await page.getByRole('button',{name:new RegExp('Mode: '+mode[0].toUpperCase()+mode.slice(1))}).waitFor();
       await audit(course+'/'+mode);
+      if(mode==='study'&&course==='morse'){
+        await page.getByRole('heading',{name:'Morse Training'}).waitFor();
+        await audit('morse/guided-home');
+        assert.ok(await page.getByRole('button',{name:/Start lesson/}).isVisible());
+        await page.getByRole('button',{name:'Flashcards',exact:true}).click();
+      }
       if(mode==='study'){
         const card=page.locator('button.study-card');
         assert.ok(await card.getByText('TAP TO REVEAL',{exact:true}).isVisible());
@@ -46,6 +52,30 @@ try {
     await page.getByRole('button',{name:'Next',exact:true}).click();
     assert.match(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')||''),/Question 2/);
   }
+
+  // Guided listening: audio finishes before entry opens; an incorrect
+  // character yields feedback; unfinished work can be ended without changing
+  // the user's existing flashcard mastery.
+  await page.goto(ORIGIN+'/?course=morse&mode=study');
+  await page.getByRole('heading',{name:'Morse Training'}).waitFor();
+  assert.ok(await page.getByRole('button',{name:'Unlock later'}).isDisabled());
+  await page.getByRole('button',{name:/Start lesson/}).click();
+  await page.getByText('Koch listening').waitFor();
+  const trainingAnswer=page.getByRole('textbox',{name:'Your answer'});
+  assert.ok(await trainingAnswer.isDisabled());
+  await page.getByRole('button',{name:/Replay/}).click();
+  await trainingAnswer.waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.querySelector('#morse-answer')?.disabled,{timeout:15000});
+  await audit('morse/guided-playing');
+  await trainingAnswer.fill('Z');
+  await page.getByText('Not quite').waitFor();
+  await audit('morse/guided-feedback');
+  await page.getByRole('button',{name:/Next sound/}).click();
+  await page.getByRole('button',{name:'End session'}).click();
+  await page.getByRole('heading',{name:'Koch lesson complete'}).waitFor();
+  await audit('morse/guided-results');
+  await page.getByRole('button',{name:'Training home'}).click();
+  assert.ok(await page.getByText(/Current Koch lesson/).isVisible());
 
   // Word Recall is a full keyboard-operated quiz with timed symbol-only prompts.
   // Fix Math.random so reloading the link produces the same selected word.
