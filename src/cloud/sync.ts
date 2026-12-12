@@ -1,6 +1,6 @@
 import {cloudApi,SyncConflict,CloudUnavailable} from './api';
 import {
-  CLOUD_KEYS,emptySnapshot,readSnapshot,applySnapshot,reconcile,initialBaseline,
+  CLOUD_KEYS,emptySnapshot,readSnapshot,applySnapshot,reconcile,
   parseBaseline,guestBackupKey,localAccountKey,isValidSnapshot,
   type CloudKey,type Snapshot,type SyncBaseline
 } from './snapshot';
