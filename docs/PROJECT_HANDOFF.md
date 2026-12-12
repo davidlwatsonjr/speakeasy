@@ -48,9 +48,17 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 - **Learning boundaries:** ASL fingerspelling is not a complete sign language curriculum. On-screen Braille recognition is not tactile Braille proficiency. Full ASL, contractions and tactile methods need appropriate expert review and media/hardware.
 - **Release baseline:** The latest preplanning production workflow is [48937739628](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937739628), completed successfully at `efc2f7f1cad7b166c69315b8424d251022c71946`. The planning commits preceded the verified guided-course implementation.
 
+## Auth implementation status — December 12, 2026
+
+**CODE EXISTS, NOT OPERATIONAL:** See [AUTH_IMPLEMENTATION.md](AUTH_IMPLEMENTATION.md) for an exact source inventory, isolated Cloud Run API contracts, test commands, Google/Firebase and repository variable setup, and manual multi-device acceptance checklist. No backend has been deployed or Firebase configuration activated. Guest/offline use continues unchanged; the Account icon is deliberately hidden unless required variables are present. Do not claim the account or email magic-link flows work in production.
+
+- Implemented in source: Firebase Google login + email-link/provider-link functions, optional Account UI and sync status, a guest-to-account choice, conflict-safe CAS cloud adapter, per-UID local backup and restore, isolated backend with allowlisted progress records and admin token verification.
+- Planned/hardening: staging Firestore integration, operational email quotas and links, app-specific server deployment and IAM, multi-device tests, event-level merge, delete/export and account closure. Magic links are independently gated until verified.
+- Root CI now runs both existing Vitest/accessibility/offline gates **and** Node-native API security tests (`npm run test:api`). Verify the latest Actions outcome after any source change; the backend remains independently undeployed.
+
 ## Authentication and cloud-sync plan — 2026-12-12
 
-- **PLANNED ONLY:** SpeakEasy has no sign-in, no Firebase configuration, no cloud-save API, and no cross-device user-progress synchronization. All progress remains local. Do not claim that Google or email login is working here.
+- **SOURCE IMPLEMENTED / NOT ACTIVATED:** Auth and cloud API code exist, but no live Firebase/Auth config or deployed SpeakEasy API is verified. Current users remain local-only. No operational cross-device sync claims.
 - [AUTH_SYNC_PLAN.md](AUTH_SYNC_PLAN.md) documents an **optional guest-first** Firebase Google sign-in plus email magic link, account/provider linking, UID isolation, local-first autosave, explicit guest import, revisioned conflict reconciliation, offline retention, deletion/export, security and rollout test matrix.
 - **Verified Arcade reuse boundary:** Arcade already has Google sign-in and a Firebase-token-verified Cloud Run/Firestore cloud-save API. Arcade email magic links remain **planned**, not implemented. Reuse patterns and possibly a carefully extracted service abstraction, but keep SpeakEasy's cloud namespace, CORS and storage separate from Arcade games.
 - **Priority:** P1; implement AUTH-0 architecture/quotas and AUTH-1 Google+real sync after the near-term guided word-learning and correctness work, then AUTH-2 magic links and AUTH-3 robust recovery. Do not deliver an auth button without persisted cross-device data.

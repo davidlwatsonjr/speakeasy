@@ -1,6 +1,6 @@
 # SpeakEasy — Authentication and Cross-Device Progress Sync
 
-**Status:** PLANNED / NOT IMPLEMENTED. Updated 2026-12-12.
+**Status:** Frontend/backend source implemented, **not deployed/configured**. Updated 2026-12-12. See [AUTH_IMPLEMENTATION.md](AUTH_IMPLEMENTATION.md) for exact delivered scope and external setup.
 **Priority:** P1 (foundational account and continuity work), following correctness/a11y fixes and near-term guided word-learning work, ahead of advanced video, sending hardware, and full-language expansions. The single cross-feature priority order is [ROADMAP.md](ROADMAP.md).
 
 ## Goal and non-goals
@@ -11,7 +11,7 @@ Allow an optional account to preserve learning progress and settings between dev
 
 Arcade frontend (`davidlwatsonjr/arcade`) supports optional **Firebase Google sign-in** via `src/cloud/AccountPanel.tsx` and `src/cloud/session.ts`, configuration `src/cloud/config.ts`, local autosave, conflict reconciliation and account-scoped profile settings. Its cloud API (`davidlwatsonjr/arcade-api`) uses Firebase Admin ID-token verification, a Node 22 Cloud Run service and Firestore revision-checked per-user writes. The `davidlwatsonjr` Firebase/GCP project is used. In Arcade, **email magic links are only PLANNED**, not shipped. See `arcade/docs/ROADMAP.md#next--add-email-magic-link-sign-in`.
 
-**Recommended reuse:** Firebase Authentication project and stable UID-based identity, proven save/revision patterns, tests and UI conventions. Keep SpeakEasy records in a **distinct namespace** (`speakeasyUsers/{uid}/...` or equivalent) and own API path, separate from Arcade's `arcadeUsers` and game save keys. Choose in implementation whether to extract a vetted shared API module or add a separate SpeakEasy Cloud Run service. **Do not assume the existing Arcade API accepts SpeakEasy keys, credentials, or origin**; its current routes and CORS restrict Arcade and it deploys separately. No backend changes are authorized by this planning update.
+**Recommended reuse:** Firebase Authentication project and stable UID-based identity, proven save/revision patterns, tests and UI conventions. Keep SpeakEasy records in a **distinct namespace** (`speakeasyUsers/{uid}/...` or equivalent) and own API path, separate from Arcade's `arcadeUsers` and game save keys. Choose in implementation whether to extract a vetted shared API module or add a separate SpeakEasy Cloud Run service. **Do not assume the existing Arcade API accepts SpeakEasy keys, credentials, or origin**; its current routes and CORS restrict Arcade and it deploys separately. An isolated SpeakEasy backend implementation now exists in `server/`, but has **not been deployed** or connected. Arcade's existing service remains untouched.
 
 ## Auth providers and user journey
 
@@ -85,3 +85,11 @@ All phases require unit tests for schema/migration/merge; cross-device emulator 
 - [Firebase email-link authentication](https://firebase.google.com/docs/auth/web/email-link-auth)
 - [Firebase multi-provider account linking](https://firebase.google.com/docs/auth/web/account-linking)
 - [Firebase Auth sending quotas](https://firebase.google.com/docs/auth/limits)
+
+## Implementation checkpoint — December 12, 2026
+
+Source modules now exist: `src/cloud/auth.ts`, `api.ts`, `snapshot.ts`, `sync.ts`, `AccountPanel.tsx`, tests, and `server/api.mjs`, `server/index.mjs` with Node-native tests. All account UI is behind the Firebase/API build configuration. Magic-link requests are further gated by `SPEAKEASY_MAGIC_LINKS_ENABLED=true`. The isolated backend is **not deployed**, provider configuration/quotas are unverified, and cross-device sync has not been tested end-to-end. A successful frontend build cannot be counted as successful AUTH-1/2 delivery.
+
+Explicit limitations before launch: users choose between cloud/device state instead of automatic event merges; conflicting record writes pause and need a conscious keep-device/keep-cloud choice; account delete/export and complete cloud deletion are not implemented; data size and rate limits need operational verification. API errors leave local data intact. Do not promise safe automatic merging of independently completed sessions until that work is built and tested.
+
+Refer to [AUTH_IMPLEMENTATION.md](AUTH_IMPLEMENTATION.md) for manual Cloud Run/Firebase setup and acceptance gates. Do not activate cloud config in production until security, privacy, quota, and cross-device tests pass.
