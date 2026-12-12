@@ -34,8 +34,15 @@ function targetsFor(drill:Drill,progress:TrainingProgress):string[]{
     return candidates.slice(0,5);
   }
   const size=drill==='koch'?MIN_PROMPTS:15;
-  return Array.from({length:size},(_,i)=>i<chars.length?chars[i]:
-    nextPracticeChar(chars,progress.stats));
+  const targets=Array.from({length:size},()=>nextPracticeChar(chars,progress.stats));
+  // Guarantee exposure to the current Koch character even once the deck grows
+  // beyond the 20-question session length.
+  if(drill==='koch')targets[0]=chars[chars.length-1];
+  for(let i=targets.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [targets[i],targets[j]]=[targets[j],targets[i]];
+  }
+  return targets;
 }
 export function MorseTraining(){
   const [progress,setProgress]=useState(readTrainingProgress);
