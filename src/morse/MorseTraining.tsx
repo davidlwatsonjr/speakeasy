@@ -1,7 +1,7 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,Headphones,Play,RotateCcw,Volume2} from 'lucide-react';
-import {wordRecallWords} from '../data/wordRecallWords';
+import {HEAD_COPY_LEVELS,generateHeadCopy,unlockedHeadCopyLevels,listeningTrend,recommendedEffectiveWpm,type HeadCopyLevel} from './headCopy';
 import {DEFAULT_TIMING,type MorseTiming} from './audio/timing';
 import {scheduleTrainingAudio,stopTrainingAudio} from './audio/scheduler';
 import {lessonCharacters,recordTraining,accuracy,TOTAL_LESSONS,MIN_PROMPTS,missedCharacters,nextPracticeChar,type TrainingProgress,type TrainingSession} from './curriculum/lessons';
@@ -22,21 +22,11 @@ function readTiming():MorseTiming{
       volume:Math.max(0,Math.min(100,Number.isFinite(stored.volume)?Number(stored.volume):70))};
   }catch{return DEFAULT_TIMING;}
 }
-function targetsFor(drill:Drill,progress:TrainingProgress):string[]{
+function targetsFor(drill:Drill,progress:TrainingProgress,level:HeadCopyLevel):string[]{
+  if(drill==='head-copy')return generateHeadCopy(progress,level);
   const chars=lessonCharacters(progress.lesson);
-  if(drill==='head-copy'){
-    const alphabet=new Set(chars.filter(ch=>/^[A-Z]$/.test(ch)));
-    const pool=wordRecallWords.filter(word=>word.length>=3&&word.length<=6&&[...word].every(c=>alphabet.has(c)));
-    // Only allow head-copy when the learner has enough letters to make useful words.
-    if(pool.length<12)return [];
-    const candidates=[...pool];
-    for(let i=candidates.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
-    return candidates.slice(0,5);
-  }
   const size=drill==='koch'?MIN_PROMPTS:15;
   const targets=Array.from({length:size},()=>nextPracticeChar(chars,progress.stats));
-  // Guarantee exposure to the current Koch character even once the deck grows
-  // beyond the 20-question session length.
   if(drill==='koch')targets[0]=chars[chars.length-1];
   for(let i=targets.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
@@ -44,11 +34,13 @@ function targetsFor(drill:Drill,progress:TrainingProgress):string[]{
   }
   return targets;
 }
+
 export function MorseTraining(){
   const [progress,setProgress]=useState(readTrainingProgress);
   const [timing,setTiming]=useState(readTiming);
   const [screen,setScreen]=useState<Screen>('home');
   const [drill,setDrill]=useState<Drill>('koch');
+  const [headCopyLevel,setHeadCopyLevel]=useState<HeadCopyLevel>('short');
   const [targets,setTargets]=useState<string[]>([]);
   const [index,setIndex]=useState(0);
   const [ready,setReady]=useState(false);
@@ -67,7 +59,12 @@ export function MorseTraining(){
   const nextRef=useRef<HTMLButtonElement>(null);
   const liveStats=useMemo(()=>({right:attempts.filter(a=>a.correct).length,total:attempts.length,replay:attempts.reduce((n,a)=>n+a.replays,0)}),[attempts]);
   const chars=lessonCharacters(progress.lesson);
-  const headCopyAvailable=useMemo(()=>targetsFor('head-copy',progress).length>=5,[progress.lesson]);
+  const unlocked=useMemo(()=>unlockedHeadCopyLevels(progress),[progress.lesson]);
+  const headCopyAvailable=unlocked.length>0;
+  const selectedHeadCopyLevel=unlocked.includes(headCopyLevel)?headCopyLevel:unlocked[0]??'short';
+  const recentHeadCopy=useMemo(()=>listeningTrend(progress.history,'head-copy'),[progress.history]);
+  const recentKoch=useMemo(()=>listeningTrend(progress.history,'koch'),[progress.history]);
+  const suggestedSpeed=recommendedEffectiveWpm(progress.history,timing.effectiveWpm);
   useEffect(()=>{saveTrainingProgress(progress)},[progress]);
   useEffect(()=>{try{localStorage.setItem(TIMING_STORAGE,JSON.stringify(timing))}catch{}},[timing]);
   useEffect(()=>()=>{audioVersion.current++;if(audioTimer.current)clearTimeout(audioTimer.current);stopTrainingAudio()},[]);
@@ -98,7 +95,7 @@ export function MorseTraining(){
     }
   }
   function start(kind:Drill){
-    const next=targetsFor(kind,progress);
+    const next=targetsFor(kind,progress,selectedHeadCopyLevel);
     if(!next.length)return;
     cancelAudio();setDrill(kind);setTargets(next);setIndex(0);setAttempts([]);
     setInput('');setReplays(0);setReady(false);setFeedback(null);
@@ -110,7 +107,7 @@ export function MorseTraining(){
     const expected=targets[index];
     const given=value.trim().toUpperCase();
     if(!given)return;
-    const correct=expected===given;
+    const correct=expected===given.replace(/\s+/g,' ');
     const latencyMs=Math.max(0,Math.round(performance.now()-readyAt.current));
     setAttempts(a=>[...a,{expected,given,correct,replays,latencyMs}]);
     setFeedback(correct?'correct':'incorrect');
@@ -166,8 +163,17 @@ export function MorseTraining(){
           <button className="primary-action" onClick={()=>start('koch')}><Play size={16}/> Start lesson</button></div>
         <div className="morse-training-option"><div><strong>Instant recognition</strong><p>15 adaptive prompts emphasizing frequently missed characters and response speed.</p></div>
           <button className="secondary-action" onClick={()=>start('recognition')}><Headphones size={16}/> Practice</button></div>
-        <div className="morse-training-option"><div><strong>Head copy</strong><p>Listen to short words without seeing the Morse. Available after you've learned enough letters.</p></div>
-          <button className="secondary-action" disabled={!headCopyAvailable} onClick={()=>start('head-copy')}><Volume2 size={16}/> {headCopyAvailable?'Practice words':'Unlock later'}</button></div>
+        <div className="morse-training-option"><div><strong>Head copy</strong>
+          <p>Listen without visual clues. Progress from short words to longer words and two-word groups as more characters unlock.</p>
+          {headCopyAvailable&&<div className="morse-headcopy-levels" role="group" aria-label="Head copy difficulty">
+            {unlocked.map(level=><button type="button" key={level} aria-pressed={selectedHeadCopyLevel===level}
+              className={selectedHeadCopyLevel===level?'active':''} onClick={()=>setHeadCopyLevel(level)}>
+              {HEAD_COPY_LEVELS[level].label}</button>)}
+          </div>}
+          {headCopyAvailable&&<p>{HEAD_COPY_LEVELS[selectedHeadCopyLevel].description} · no displayed symbols</p>}
+        </div>
+        <button className="secondary-action" disabled={!headCopyAvailable} onClick={()=>start('head-copy')}>
+          <Volume2 size={16}/> {headCopyAvailable?'Practice copy':'Unlock later'}</button></div>
       </div>
       <div className="morse-timing-controls">
         <h3>Listening speed</h3>
@@ -188,12 +194,28 @@ export function MorseTraining(){
         <button className="secondary-action" onClick={()=>void play('SOS')}>Preview audio</button>
         {error&&<p className="morse-audio-error" role="alert">{error}</p>}
       </div>
+      {(recentKoch.count>0||recentHeadCopy.count>0)&&<div className="morse-listening-trends">
+        <h3>Recent listening progress</h3>
+        <div className="morse-trend-grid">
+          {([{label:'Koch listening',data:recentKoch},{label:'Head copy',data:recentHeadCopy}]).filter(t=>t.data.count>0).map(item=>
+            <div className="morse-trend-card" key={item.label}>
+              <strong>{item.label}</strong>
+              <span>{item.data.averageAccuracy}% average accuracy</span>
+              <span>{item.data.averageReplays} replays per prompt · {item.data.averageSeconds}s per prompt</span>
+              <small>Last {item.data.count} sessions</small>
+            </div>)}
+        </div>
+        {suggestedSpeed>timing.effectiveWpm&&<div className="morse-speed-suggestion">
+          <span>You're consistently recognizing the audio. Try {suggestedSpeed} effective WPM.</span>
+          <button className="secondary-action" onClick={()=>change('effectiveWpm',Math.min(timing.characterWpm,suggestedSpeed))}>Try suggested speed</button>
+        </div>}
+      </div>}
       {failed.length>0&&<div className="morse-weakness"><h3>Characters to revisit</h3><p>{failed.map(item=>item.char+' ('+item.accuracy+'%)').join(' · ')}</p></div>}
     </>}
     {screen==='playing'&&<div className="morse-training-player">
       <div className="morse-training-heading">
         <div><h2>{drill==='koch'?'Koch listening':drill==='recognition'?'Instant recognition':'Head copy'}</h2>
-          <p>Prompt {index+1} of {targets.length} · {accuracy(liveStats.right,liveStats.total)}% correct</p></div>
+          <p>Prompt {index+1} of {targets.length} · {accuracy(liveStats.right,liveStats.total)}% correct{drill==='head-copy'?' · '+HEAD_COPY_LEVELS[selectedHeadCopyLevel].label:''}</p></div>
         <button className="morse-quiet-button" onClick={leave}>End session</button>
       </div>
       <div className="morse-audio-prompt">
@@ -210,12 +232,12 @@ export function MorseTraining(){
           <input ref={answerRef} id="morse-answer" value={input} disabled={!ready}
             aria-describedby="morse-answer-hint"
             onChange={e=>{
-              const v=e.target.value.toUpperCase().replace(/[^A-Z0-9.,?/@ ]/g,'');
+              const v=e.target.value.toUpperCase().replace(/[^A-Z0-9.,?/@ ]/g,'').replace(/ +/g,' ').slice(0,16);
               setInput(v);
               if(drill!=='head-copy'&&v)answer(v.slice(0,1));
             }}
             onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();answer(input);}}}
-            maxLength={drill==='head-copy'?9:1} autoCapitalize="characters" autoComplete="off" spellCheck={false}
+            maxLength={drill==='head-copy'?16:1} autoCapitalize="characters" autoComplete="off" spellCheck={false}
             placeholder={drill==='head-copy'?'Type the word':'Type the character'}/>
           {drill==='head-copy'&&<button className="primary-action" disabled={!ready||!input.trim()} onClick={()=>answer(input)}>Check</button>}
         </div>
