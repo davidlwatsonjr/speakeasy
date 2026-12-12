@@ -415,13 +415,19 @@ function App() {
     if (prefs.audioEnabled) void speak(next.answer);
   }
   function clearData() {
+    if(localStorage.getItem(ACTIVE_ACCOUNT_KEY)){
+      window.alert('Your learning progress is currently synced. Sign out first to delete guest-only progress. Synced deletion across devices requires a separate account-data action.');
+      return;
+    }
     if (!window.confirm('Delete local study progress, favorites, guided lessons, and test history on this device?')) return;
     try {
       localStorage.removeItem(TRAINING_STORAGE_KEY);
       localStorage.removeItem(guidedStorageKey('asl'));
       localStorage.removeItem(guidedStorageKey('braille'));
     }catch{}
-    setPrefs({...initialPreferences,course:course.id,selectedCourses,accessibility:a11y});
+    const cleared={...initialPreferences,course:course.id,selectedCourses,accessibility:a11y};
+    try{localStorage.setItem(storageKey,JSON.stringify(cleared));}catch{}
+    setPrefs(cleared);
     resetTest();setSettings(false);setProgressOpen(false);
     // Recreate the learning view with freshly loaded progress.
     window.location.reload();
