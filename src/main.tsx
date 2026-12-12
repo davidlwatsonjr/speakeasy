@@ -2,10 +2,13 @@ import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/outfit/wght.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, UserRound, Volume2, X } from 'lucide-react';
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
 import { CustomSelect } from './components/CustomSelect';
 import { MorseTraining } from './morse/MorseTraining';
+import { AccountPanel } from './cloud/AccountPanel';
+import { cloudEnabled } from './cloud/auth';
+import { ACTIVE_ACCOUNT_KEY,restoreGuest } from './cloud/sync';
 import { GuidedTraining } from './guided/GuidedTraining';
 import { guidedStorageKey,readGuided } from './guided/progress';
 import { TRAINING_STORAGE_KEY, readTrainingProgress } from './morse/curriculum/progress';
@@ -68,6 +71,7 @@ function lockPageScroll() {
 
 function App() {
   const [initial] = useState(() => {
+    if(!cloudEnabled&&localStorage.getItem(ACTIVE_ACCOUNT_KEY))restoreGuest();
     const saved = readPreferences();
     return {saved, route: parseDeepLink(window.location.search, saved.course, saved.selectedCourses)};
   });
@@ -108,11 +112,14 @@ function App() {
   const typeRef=useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [accountOpen,setAccountOpen]=useState(()=>cloudEnabled&&new URLSearchParams(window.location.search).has('oobCode'));
   const [morseGuided, setMorseGuided] = useState(true);
   const [otherGuided, setOtherGuided] = useState(true);
   const [progressOpen, setProgressOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'study'|'audio'|'accessibility'>('study');
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const accountDialogRef=useRef<HTMLDialogElement>(null);
+  const accountTrigger=useRef<HTMLButtonElement>(null);
   const progressDialogRef = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const progressTrigger = useRef<HTMLButtonElement>(null);
@@ -175,6 +182,9 @@ function App() {
   // Course/mode changes are browser history entries; card advancement and
   // configuration changes update the current entry instead of flooding Back.
   useEffect(() => {
+    // The one-time Firebase email action parameters must survive until the
+    // account dialog completes or rejects the link.
+    if(new URLSearchParams(window.location.search).has('oobCode'))return;
     if (window.location.search === deepLink) return;
     const previous = parseDeepLink(window.location.search, course.id);
     const url = window.location.pathname + deepLink;
@@ -262,7 +272,7 @@ function App() {
       if (recallStage === 'feedback') recallNextRef.current?.focus();
     }
   }, [mode, unit, phase, recallStage, settings, progressOpen]);
-  const modalOpen = settings || progressOpen;
+  const modalOpen = settings || progressOpen || accountOpen;
   useEffect(() => {
     if (modalOpen) return lockPageScroll();
   }, [modalOpen]);
@@ -278,8 +288,14 @@ function App() {
     if (progressOpen && !dialog.open) dialog.showModal();
     if (!progressOpen && dialog.open) { dialog.close(); progressTrigger.current?.focus({ preventScroll: true }); }
   }, [progressOpen]);
+  useEffect(()=>{
+    const dialog=accountDialogRef.current;
+    if(!dialog)return;
+    if(accountOpen&&!dialog.open)dialog.showModal();
+    if(!accountOpen&&dialog.open){dialog.close();accountTrigger.current?.focus({preventScroll:true});}
+  },[accountOpen]);
   useEffect(() => {
-    if (mode !== 'test' || settings) return;
+    if (mode !== 'test' || settings || accountOpen) return;
     if (phase === 'running' && unit !== 'recall') { if (answer !== null) nextRef.current?.focus(); else promptRef.current?.focus(); }
     if (phase === 'finished') resultRef.current?.focus();
   }, [mode, phase, questionIndex, answer, unit]);
@@ -291,8 +307,9 @@ function App() {
     setRecallInput(''); setRecallGuesses(0); setRecallReplays(0);
     setRecallResults([]); setRecallMessage(''); recallStartedAt.current = 0;
   }
-  function openSettings() { setSettingsTab('study');setProgressOpen(false);setSettings(true); }
-  function openProgress() { setSettings(false);setProgressOpen(true); }
+  function openSettings() { setSettingsTab('study');setProgressOpen(false);setAccountOpen(false);setSettings(true); }
+  function openAccount() {setSettings(false);setProgressOpen(false);setAccountOpen(true);}
+  function openProgress() { setSettings(false);setAccountOpen(false);setProgressOpen(true); }
   function switchSettingsTab(tab:'study'|'audio'|'accessibility') {
     setSettingsTab(tab);
   }
@@ -425,6 +442,8 @@ function App() {
     <header className="app-header">
       <div className="identity"><img src="/icons/icon-192.png" alt=""/><strong>Speak<em>Easy</em></strong></div>
       <div className="header-actions">
+        {cloudEnabled&&<button ref={accountTrigger} className="icon-button" onClick={openAccount}
+          aria-label="Account" aria-haspopup="dialog" title="Account"><UserRound size={20}/></button>}
         <button ref={progressTrigger} className="icon-button" onClick={openProgress}
           aria-label="Progress" aria-haspopup="dialog" title="Progress"><Trophy size={20}/></button>
         <button ref={settingsTrigger} className="icon-button" onClick={openSettings}
@@ -717,6 +736,14 @@ function App() {
         <button className="danger-button" onClick={clearData}>Delete saved progress</button>
       </div>
     </dialog>
+    {cloudEnabled&&<dialog ref={accountDialogRef} className="modal account-dialog" aria-labelledby="account-title"
+      onCancel={e=>{e.preventDefault();setAccountOpen(false)}}>
+      <div className="modal-top">
+        <h2 id="account-title">Account and sync</h2>
+        <button className="icon-button" onClick={()=>setAccountOpen(false)} aria-label="Close account"><X size={18}/></button>
+      </div>
+      <AccountPanel onClose={()=>setAccountOpen(false)}/>
+    </dialog>}
   </div>;
 }
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
