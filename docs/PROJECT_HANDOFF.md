@@ -1,0 +1,54 @@
+# SpeakEasy — Project Handoff
+
+**Updated:** 2026-12-12. **Audience:** a new ChatGPT conversation or developer with no chat history.
+
+> This is the repo's durable entrypoint. Before changes, verify the latest branch and workflows; this is a point-in-time snapshot. Keep this document and the Google Drive handoff in sync after material work. The project is not dependent on any previous ChatGPT conversation.
+
+## Canonical links
+
+- **Repository:** https://github.com/davidlwatsonjr/speakeasy
+- **Production:** https://speakeasy.davidlwatsonjr.com
+- **Drive folder:** https://drive.google.com/drive/folders/1KiOd4AvbvG4DnebvbDPiWHzWgzS6nOR_
+- **Drive handoff (current state):** https://docs.google.com/document/d/1YAqAPPSdRLanlSk6l4wG9sshaYL_zxt8eSjqbXHQG_k/edit
+- **Drive Morse curriculum / architecture:** https://docs.google.com/document/d/1AOzhtVgEqY38QkfuDrXjyHdEK_boHkG58YsO_ssze7w/edit
+- **Morse implementation details:** [docs/MORSE_TRAINING.md](MORSE_TRAINING.md)
+- **Repo overview:** [README.md](../README.md)
+
+## Product and architecture
+
+SpeakEasy is an offline-first static React/TypeScript Vite PWA, published to GitHub Pages. It teaches ASL fingerspelling, visual Braille, and Morse, individually or in combinations. The app has two compact dropdowns (languages and Study/Test/Type), accessible custom selects, flashcards, quizzes, sequential Word Recall, encode-only typing, settings and separate progress dialogs, light/dark-aware layout, offline service worker, local persistence, deep links and a portfolio link in the footer. Preserve existing learning activities, keyboard access, and local progress.
+
+**Morse Study** (Morse alone) defaults to Guided Training, with Flashcards as a separate option. Implemented: deterministic Farnsworth character/effective WPM timing, Web Audio scheduling, Koch character lessons beginning K/M with two qualifying 20-question sessions at >=90%, adaptive instant recognition, latency/error-confusion/replay scoring, and initial offline word head-copy. Core files are in `src/morse/`; see the technical design for code paths and architecture. Legacy general Morse visualization and quizzes are still available.
+
+Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy:morse-timing:v1`. Generic app preferences/progress use existing keys and are not migrated. The Progress dialog's delete operation clears the new training data as well.
+
+## Last VERIFIED release
+
+- **Verified SHA:** `29ca302d5069a726e48e52264240ec34905f21e7` (main on 2026-12-12).
+- **Result:** https://github.com/davidlwatsonjr/speakeasy/actions/runs/48936179872 — completed successfully including Pages deploy.
+- **Checks:** 32 unit tests; accessibility lint; TypeScript/Vite build; offline precache and fetch-disabled verification; Playwright/axe browser tests including guided Morse audio/answer/results, keyboard flow and responsive reflow.
+- **Important:** As soon as other commits land, this snapshot may be stale. Check the current head and Actions results before claiming the latest changes are deployed.
+
+## Planned, not yet implemented
+
+1. P1: Real-world usability evaluation of audio timing, feedback, level unlocks and retention; fix defects uncovered.
+2. P1: Head-copy progression from single words into short phrases/sentences, speed progression, progress trends.
+3. P2: Touch/keyboard Morse key with duration measurement and sending feedback.
+4. P2: Optional CW/radio exercises (callsigns, procedural signals, Q codes, simulated exchanges, noise/fading).
+5. Deferred: alternative Koch orders, cross-device sync, progress import/export, and instructor features.
+
+Do not claim the pending work has shipped. Commercial/monetization planning is private and must not be placed in the public repo.
+
+## How to resume safely
+
+1. Read this file, README, and relevant technical docs; read the two linked Drive documents.
+2. Fetch the **current** `main` head and newest GitHub Actions runs. Compare to the verified snapshot. Separate **VERIFIED**, **IMPLEMENTED BUT NOT VERIFIED**, **PLANNED**, and **BLOCKED**.
+3. Locate the affected implementation and tests before editing. Prefer small atomic changes, push **directly to main** for this project (no PRs unless explicitly requested).
+4. Run `npm install`, `npm test`, `npm run lint:a11y`, `npm run build`, and `npm run test:a11y` as relevant; the mandatory `.github/workflows/deploy.yml` also runs these and publishes Pages on main pushes.
+5. Preserve offline-first behavior, deep links, prior user data, accessible keyboard/focus behaviors and all existing tests. Never disable tests to force a green pipeline.
+6. Confirm successful CI and Pages deployment via actual workflow results. Be candid about anything not verified.
+7. **Before finishing any material change, update this file, relevant repo docs, and the Drive handoff/plans** with actual evidence, decisions, blockers, follow-on work and links. Avoid redundant or contradictory trackers.
+
+## Universal project documentation rule
+
+For **every user project**, maintain a context-independent starting point in the repo (when applicable) and its corresponding Drive project folder. Each should identify ownership, purpose, canonical links, current architecture, verified release, open decisions, prioritized next actions, how to test/deploy, and what changed most recently. Update both together as part of completing work. New conversations must not need access to past chat history to resume.
