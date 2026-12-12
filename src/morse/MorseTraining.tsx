@@ -4,7 +4,7 @@ import {ArrowRight,Headphones,Play,RotateCcw,Volume2} from 'lucide-react';
 import {wordRecallWords} from '../data/wordRecallWords';
 import {DEFAULT_TIMING,type MorseTiming} from './audio/timing';
 import {scheduleTrainingAudio,stopTrainingAudio} from './audio/scheduler';
-import {KOCH_ORDER,lessonCharacters,recordTraining,accuracy,TOTAL_LESSONS,MIN_PROMPTS,missedCharacters,nextPracticeChar,type TrainingProgress,type TrainingSession} from './curriculum/lessons';
+import {lessonCharacters,recordTraining,accuracy,TOTAL_LESSONS,MIN_PROMPTS,missedCharacters,nextPracticeChar,type TrainingProgress,type TrainingSession} from './curriculum/lessons';
 import {readTrainingProgress,saveTrainingProgress} from './curriculum/progress';
 import './training.css';
 
