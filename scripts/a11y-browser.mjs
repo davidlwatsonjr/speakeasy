@@ -21,9 +21,14 @@ try {
       await page.goto(ORIGIN+'/?course='+course+'&mode='+mode);
       await page.getByRole('button',{name:new RegExp('Mode: '+mode[0].toUpperCase()+mode.slice(1))}).waitFor();
       await audit(course+'/'+mode);
-      if(mode==='study'&&course==='morse'){
-        await page.getByRole('heading',{name:'Morse Training',level:2}).waitFor();
-        await audit('morse/guided-home');
+      if(mode==='study'){
+        if(course==='morse'){
+          await page.getByRole('heading',{name:'Morse Training',level:2}).waitFor();
+          await audit('morse/guided-home');
+        }else{
+          await page.getByRole('heading',{name:course==='braille'?'Visual Braille Training':'ASL Fingerspelling Training',level:2}).waitFor();
+          await audit(course+'/guided-home');
+        }
         assert.ok(await page.getByRole('button',{name:/Start lesson/}).isVisible());
         await page.getByRole('button',{name:'Flashcards',exact:true}).click();
       }
@@ -52,6 +57,39 @@ try {
     await page.getByRole('button',{name:'Next',exact:true}).click();
     assert.match(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')||''),/Question 2/);
   }
+
+  // Braille and ASL guided sessions are offline-only and independent of flashcard progress.
+  for(const course of ['braille','asl']){
+    await page.goto(ORIGIN+'/?course='+course+'&mode=study');
+    await page.getByRole('button',{name:'Start lesson'}).click();
+    await page.getByRole('heading',{name:course==='braille'?'Cell foundations':'Distinct handshapes'}).waitFor();
+    await audit(course+'/guided-question');
+    const input=page.getByRole('textbox',{name:'Type the character'});
+    await input.fill('A');
+    await page.getByRole('button',{name:'Check',exact:true}).click();
+    await page.getByText(/The answer was/).waitFor();
+    await audit(course+'/guided-feedback');
+    await page.getByRole('button',{name:'End lesson'}).click();
+    await page.getByRole('heading',{name:'Learning path'}).waitFor();
+    await page.getByRole('button',{name:'Progress'}).click();
+    await page.getByRole('dialog',{name:'Learning progress'}).waitFor();
+    await page.getByRole('button',{name:'Close progress'}).click();
+  }
+  // Compose a cell in a later lesson, without unlocking lessons or changing normal progress.
+  await page.goto(ORIGIN+'/?course=braille&mode=study');
+  await page.evaluate(()=>localStorage.setItem('speakeasy:guided:braille:v1',JSON.stringify({
+    version:1,lessonIndex:4,qualifyingPasses:0,history:[]
+  })));
+  await page.reload();
+  await page.getByRole('heading',{name:'Build a Braille cell'}).waitFor();
+  await page.getByRole('button',{name:'Start lesson'}).click();
+  await page.getByRole('group',{name:'Choose raised dots'}).waitFor();
+  await page.getByRole('button',{name:'Dot 1'}).click();
+  assert.equal(await page.getByRole('button',{name:'Dot 1'}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button',{name:'Check cell'}).click();
+  await page.getByText(/The correct cell for/).waitFor();
+  await audit('braille/guided-compose');
+  await page.evaluate(()=>localStorage.removeItem('speakeasy:guided:braille:v1'));
 
   // Guided listening: audio finishes before entry opens; an incorrect
   // character yields feedback; unfinished work can be ended without changing
