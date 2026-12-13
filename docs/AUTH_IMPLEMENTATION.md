@@ -13,6 +13,14 @@
 - `src/main.tsx`: render Account only if configured, protect incoming email-link action parameters until completion, restore guest data if Firebase session disappears, prevent the older "local delete progress" action from unexpectedly deleting cloud progress.
 - `vitest.config.ts`: excludes Node-native server tests from Vitest, which run separately.
 
+## Required infrastructure boundary
+
+SpeakEasy requires its own Firebase/GCP project, Firebase Auth users and provider configuration, Firestore database, Cloud Run service, service accounts, secrets, Artifact Registry and deployment pipeline. Move the dormant backend from `server/` into a dedicated `speakeasy-api` repository before staging. Arcade is an architectural reference. Credentials and tokens are project-scoped, and SpeakEasy must reject Arcade tokens. Portfolio-wide SSO is deferred until there is demonstrated user value or a measured, substantial near-term cost impact that warrants a separate decision.
+
+Separate projects may use the same Cloud Billing account for payment and reporting. This grants no runtime access, though a billing-account suspension can affect both projects. Firestore allows one free database per project. Cloud Run and Artifact Registry free usage aggregate by billing account. Start Cloud Run with request-based billing and zero minimum instances. Estimate requests, Firestore polling and writes, build/image storage and egress before provisioning, and review project spending after staging. Firebase currently allows 5 sign-in-link emails/day on Spark and 25,000/day on Blaze. Cloud Run requires billing enabled. Keep Google sign-in first and verify the dedicated project's quota and delivery before enabling magic links.
+
+Pricing references: [Firebase plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), [email-link quotas](https://firebase.google.com/docs/auth/limits), [Firestore quotas](https://firebase.google.com/docs/firestore/quotas), [Cloud Run pricing](https://cloud.google.com/run/pricing), [Artifact Registry pricing](https://cloud.google.com/artifact-registry/pricing).
+
 ## Configuration gates (no values are present by default)
 
 GitHub repository Variables used **at build time** by `.github/workflows/deploy.yml`:
@@ -25,10 +33,10 @@ GitHub repository Variables used **at build time** by `.github/workflows/deploy.
 The static site hides Account unless **all first four** are populated. When enabled, Google is shown; email-link request/linking controls require the independent fifth flag. Link completion remains supported for an outstanding issued link after the flag is turned off.
 
 Firebase setup:
-1. Verify existing Firebase project `davidlwatsonjr`, registered web app, Google provider, permitted domains (including `speakeasy.davidlwatsonjr.com`) and plan. Don't modify Arcade's authentication policies or cloud data.
-2. Provision Firestore if necessary without overwriting unrelated rules or existing collections. Create the dedicated `speakeasyUsers` namespace.
+1. Create or verify the dedicated SpeakEasy Firebase/GCP project, its web app, Google provider, exact authorized domain `speakeasy.davidlwatsonjr.com`, and billing plan.
+2. Provision Firestore in the SpeakEasy project and use the `speakeasyUsers` collection.
 3. Create a dedicated runtime service account with the **minimum Firestore access** necessary and authorized Firebase Admin token verification. No JSON service-account keys in repo or secrets.
-4. Deploy `server/` as a separate **manually approved** Cloud Run service in an appropriate GCP region. Set `FIREBASE_PROJECT_ID=davidlwatsonjr`, max instances/traffic quotas, budget alerts, and `--allow-unauthenticated` for Cloud Run ingress **because every data route independently verifies Firebase ID tokens**; verify CORS, TLS and service account.
+4. Deploy the extracted `speakeasy-api` source as a separate **manually approved** Cloud Run service in an appropriate GCP region. Set `FIREBASE_PROJECT_ID=$SPEAKEASY_PROJECT_ID`, max instances/traffic quotas, budget alerts, and `--allow-unauthenticated` for Cloud Run ingress **because every data route independently verifies Firebase ID tokens**; verify CORS, TLS and service account.
 5. Run backend `npm install && npm test` inside `server/`, and root `npm install && npm test && npm run test:api && npm run lint:a11y && npm run build && npm run test:a11y`. Actual Firestore emulator/live staging tests are still required. Verify the domain, health endpoint, uncredentialed 401 and UID isolation.
 6. Set the first four GitHub repository variables and deploy the static website. Verify Google sign-in and cross-device sync before treating AUTH-1 as released.
 7. Only after Firebase Email/Password + email-link providers, quota/billing, modern action-link configuration, sender/domain and callback on desktop/mobile/PWA are validated, set `SPEAKEASY_MAGIC_LINKS_ENABLED=true` for AUTH-2 rollout. Never enable password login UI.
@@ -36,11 +44,11 @@ Firebase setup:
 Example manual deployment (illustrative; confirm account names and permissions first):
 
 ```bash
-# From repository root, after required GCP setup and review:
-gcloud run deploy speakeasy-sync --source ./server \
-  --project davidlwatsonjr --region us-east1 \
-  --service-account speakeasy-sync-runtime@davidlwatsonjr.iam.gserviceaccount.com \
-  --set-env-vars FIREBASE_PROJECT_ID=davidlwatsonjr \
+# From the speakeasy-api root, after setting SPEAKEASY_PROJECT_ID to the dedicated project:
+gcloud run deploy speakeasy-sync --source . \
+  --project "$SPEAKEASY_PROJECT_ID" --region us-east1 \
+  --service-account speakeasy-sync-runtime@$SPEAKEASY_PROJECT_ID.iam.gserviceaccount.com \
+  --set-env-vars FIREBASE_PROJECT_ID=$SPEAKEASY_PROJECT_ID \
   --min-instances 0 --max-instances 2 --memory 512Mi \
   --allow-unauthenticated
 ```

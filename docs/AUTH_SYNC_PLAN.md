@@ -11,7 +11,9 @@ Allow an optional account to preserve learning progress and settings between dev
 
 Arcade frontend (`davidlwatsonjr/arcade`) supports optional **Firebase Google sign-in** via `src/cloud/AccountPanel.tsx` and `src/cloud/session.ts`, configuration `src/cloud/config.ts`, local autosave, conflict reconciliation and account-scoped profile settings. Its cloud API (`davidlwatsonjr/arcade-api`) uses Firebase Admin ID-token verification, a Node 22 Cloud Run service and Firestore revision-checked per-user writes. The `davidlwatsonjr` Firebase/GCP project is used. In Arcade, **email magic links are only PLANNED**, not shipped. See `arcade/docs/ROADMAP.md#next--add-email-magic-link-sign-in`.
 
-**Recommended reuse:** Firebase Authentication project and stable UID-based identity, proven save/revision patterns, tests and UI conventions. Keep SpeakEasy records in a **distinct namespace** (`speakeasyUsers/{uid}/...` or equivalent) and own API path, separate from Arcade's `arcadeUsers` and game save keys. Choose in implementation whether to extract a vetted shared API module or add a separate SpeakEasy Cloud Run service. **Do not assume the existing Arcade API accepts SpeakEasy keys, credentials, or origin**; its current routes and CORS restrict Arcade and it deploys separately. An isolated SpeakEasy backend implementation now exists in `server/`, but has **not been deployed** or connected. Arcade's existing service remains untouched.
+SpeakEasy requires its own Firebase/GCP project, Firebase Auth users and provider configuration, Firestore database, Cloud Run service, service accounts, secrets, Artifact Registry and deployment pipeline. Move the dormant backend from `server/` into a dedicated `speakeasy-api` repository before staging. Arcade is an architectural reference. Credentials and tokens are project-scoped, and SpeakEasy must reject Arcade tokens. Portfolio-wide SSO is deferred until there is demonstrated user value or a measured, substantial near-term cost impact that warrants a separate decision.
+
+The backend source currently lives in `server/` and awaits extraction and provisioning.
 
 ## Auth providers and user journey
 
@@ -51,11 +53,11 @@ Initial reconciliation policy (to validate with tests):
 - **Important quota:** Firebase's current Spark-plan email-link sending limit is **5 sign-in emails/day** (Blaze currently 25,000/day). Evaluate billing, anti-abuse, resend limits and rate controls **before making magic link an advertised production login**. Do not assume the actual project's current plan/quota. Alternative transactional-email delivery would be a separate server-side project with security, compliance and operational cost.
 - Firebase documentation notes the legacy Dynamic Links handling is deprecated. Use supported modern web email-link action flows; test browser and installed PWA on Android/iOS. Never put emails in action-code URLs.
 - Define retention, account export, account deletion (Auth + cloud + local), delete confirmation, privacy statement and consent. Cloud sync should remain opt-in, especially for learning histories and activity metadata.
-- Prevent cross-app account confusion: same Firebase account may authenticate both Arcade and SpeakEasy, but each app has isolated data, permissions, API domain and sign-out behavior.
+- Users can choose the same Google account in both apps. Each project issues its own Firebase UID and app session.
 
 ## Delivery phases and acceptance
 
-**AUTH-0 — Design and backend decision (P1).** Decide shared Cloud Run API module vs dedicated SpeakEasy API; document constraints, project billing and email-link quotas, exact Firestore schema, server revisions, Firebase configuration and data migration. Write conflict test matrices. *Exit:* approved architecture and staging data-flow/security tests.
+**AUTH-0 — Isolated backend and cost review (P1).** Extract the API, provision app-owned infrastructure and confirm billing, quotas, schema, migrations and conflict rules. Verify separate project ownership and token scope in staging.
 
 **AUTH-1 — Optional Google sign-in + end-to-end sync (P1).** Reuse Arcade-style Profile and Google auth; implement one vertical slice of real cross-device profile/progress storage (not a disconnected auth-only button). Account-controlled import of guest data, local-first autosave, revision conflicts, retry, and offline fallback. *Exit:* save guided Braille/Morse/ASL on device A, sign in on B and resume exact lesson + preferences; no loss or duplication, signed-out guests unaffected.
 
