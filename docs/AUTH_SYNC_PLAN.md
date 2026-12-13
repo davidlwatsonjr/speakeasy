@@ -11,9 +11,9 @@ Allow an optional account to preserve learning progress and settings between dev
 
 Arcade frontend (`davidlwatsonjr/arcade`) supports optional **Firebase Google sign-in** via `src/cloud/AccountPanel.tsx` and `src/cloud/session.ts`, configuration `src/cloud/config.ts`, local autosave, conflict reconciliation and account-scoped profile settings. Its cloud API (`davidlwatsonjr/arcade-api`) uses Firebase Admin ID-token verification, a Node 22 Cloud Run service and Firestore revision-checked per-user writes. The `davidlwatsonjr` Firebase/GCP project is used. In Arcade, **email magic links are only PLANNED**, not shipped. See `arcade/docs/ROADMAP.md#next--add-email-magic-link-sign-in`.
 
-SpeakEasy requires its own Firebase/GCP project, Firebase Auth users and provider configuration, Firestore database, Cloud Run service, service accounts, secrets, Artifact Registry and deployment pipeline. Move the dormant backend from `server/` into a dedicated `speakeasy-api` repository before staging. Arcade is an architectural reference. Credentials and tokens are project-scoped, and SpeakEasy must reject Arcade tokens. Portfolio-wide SSO is deferred until there is demonstrated user value or a measured, substantial near-term cost impact that warrants a separate decision.
+SpeakEasy requires its own Firebase/GCP project, Firebase Auth users and provider configuration, Firestore database, Cloud Run service, service accounts, secrets, Artifact Registry and deployment pipeline. Keep the backend in `server/` in the SpeakEasy repository and deploy it with a dedicated Cloud Run workflow. Arcade is an architectural reference. Credentials and tokens are project-scoped, and SpeakEasy must reject Arcade tokens. Portfolio-wide SSO is deferred until there is demonstrated user value or a measured, substantial near-term cost impact that warrants a separate decision.
 
-The backend source currently lives in `server/` and awaits extraction and provisioning.
+The backend source currently lives in `server/` and awaits infrastructure provisioning.
 
 ## Auth providers and user journey
 
@@ -57,7 +57,7 @@ Initial reconciliation policy (to validate with tests):
 
 ## Delivery phases and acceptance
 
-**AUTH-0 — Isolated backend and cost review (P1).** Extract the API, provision app-owned infrastructure and confirm billing, quotas, schema, migrations and conflict rules. Verify separate project ownership and token scope in staging.
+**AUTH-0 — Isolated backend and cost review (P1).** Keep the API in `server/`, provision app-owned infrastructure and confirm billing, quotas, schema, migrations and conflict rules. Verify separate project ownership and token scope in staging.
 
 **AUTH-1 — Optional Google sign-in + end-to-end sync (P1).** Reuse Arcade-style Profile and Google auth; implement one vertical slice of real cross-device profile/progress storage (not a disconnected auth-only button). Account-controlled import of guest data, local-first autosave, revision conflicts, retry, and offline fallback. *Exit:* save guided Braille/Morse/ASL on device A, sign in on B and resume exact lesson + preferences; no loss or duplication, signed-out guests unaffected.
 

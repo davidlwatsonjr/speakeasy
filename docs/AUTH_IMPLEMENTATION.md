@@ -15,7 +15,7 @@
 
 ## Required infrastructure boundary
 
-SpeakEasy requires its own Firebase/GCP project, Firebase Auth users and provider configuration, Firestore database, Cloud Run service, service accounts, secrets, Artifact Registry and deployment pipeline. Move the dormant backend from `server/` into a dedicated `speakeasy-api` repository before staging. Arcade is an architectural reference. Credentials and tokens are project-scoped, and SpeakEasy must reject Arcade tokens. Portfolio-wide SSO is deferred until there is demonstrated user value or a measured, substantial near-term cost impact that warrants a separate decision.
+SpeakEasy requires its own Firebase/GCP project, Firebase Auth users and provider configuration, Firestore database, Cloud Run service, service accounts, secrets, Artifact Registry and deployment pipeline. Keep the backend in `server/` in the SpeakEasy repository and deploy it with a dedicated Cloud Run workflow. Arcade is an architectural reference. Credentials and tokens are project-scoped, and SpeakEasy must reject Arcade tokens. Portfolio-wide SSO is deferred until there is demonstrated user value or a measured, substantial near-term cost impact that warrants a separate decision.
 
 Separate projects may use the same Cloud Billing account for payment and reporting. This grants no runtime access, though a billing-account suspension can affect both projects. Firestore allows one free database per project. Cloud Run and Artifact Registry free usage aggregate by billing account. Start Cloud Run with request-based billing and zero minimum instances. Estimate requests, Firestore polling and writes, build/image storage and egress before provisioning, and review project spending after staging. Firebase currently allows 5 sign-in-link emails/day on Spark and 25,000/day on Blaze. Cloud Run requires billing enabled. Keep Google sign-in first and verify the dedicated project's quota and delivery before enabling magic links.
 
@@ -36,7 +36,7 @@ Firebase setup:
 1. Create or verify the dedicated SpeakEasy Firebase/GCP project, its web app, Google provider, exact authorized domain `speakeasy.davidlwatsonjr.com`, and billing plan.
 2. Provision Firestore in the SpeakEasy project and use the `speakeasyUsers` collection.
 3. Create a dedicated runtime service account with the **minimum Firestore access** necessary and authorized Firebase Admin token verification. No JSON service-account keys in repo or secrets.
-4. Deploy the extracted `speakeasy-api` source as a separate **manually approved** Cloud Run service in an appropriate GCP region. Set `FIREBASE_PROJECT_ID=$SPEAKEASY_PROJECT_ID`, max instances/traffic quotas, budget alerts, and `--allow-unauthenticated` for Cloud Run ingress **because every data route independently verifies Firebase ID tokens**; verify CORS, TLS and service account.
+4. Deploy `server/` from the SpeakEasy repository as a separate **manually approved** Cloud Run service in an appropriate GCP region. Set `FIREBASE_PROJECT_ID=$SPEAKEASY_PROJECT_ID`, max instances/traffic quotas, budget alerts, and `--allow-unauthenticated` for Cloud Run ingress **because every data route independently verifies Firebase ID tokens**; verify CORS, TLS and service account.
 5. Run backend `npm install && npm test` inside `server/`, and root `npm install && npm test && npm run test:api && npm run lint:a11y && npm run build && npm run test:a11y`. Actual Firestore emulator/live staging tests are still required. Verify the domain, health endpoint, uncredentialed 401 and UID isolation.
 6. Set the first four GitHub repository variables and deploy the static website. Verify Google sign-in and cross-device sync before treating AUTH-1 as released.
 7. Only after Firebase Email/Password + email-link providers, quota/billing, modern action-link configuration, sender/domain and callback on desktop/mobile/PWA are validated, set `SPEAKEASY_MAGIC_LINKS_ENABLED=true` for AUTH-2 rollout. Never enable password login UI.
@@ -44,8 +44,8 @@ Firebase setup:
 Example manual deployment (illustrative; confirm account names and permissions first):
 
 ```bash
-# From the speakeasy-api root, after setting SPEAKEASY_PROJECT_ID to the dedicated project:
-gcloud run deploy speakeasy-sync --source . \
+# From the SpeakEasy repository root, after setting SPEAKEASY_PROJECT_ID to the dedicated project:
+gcloud run deploy speakeasy-sync --source ./server \
   --project "$SPEAKEASY_PROJECT_ID" --region us-east1 \
   --service-account speakeasy-sync-runtime@$SPEAKEASY_PROJECT_ID.iam.gserviceaccount.com \
   --set-env-vars FIREBASE_PROJECT_ID=$SPEAKEASY_PROJECT_ID \
