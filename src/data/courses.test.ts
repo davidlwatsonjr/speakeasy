@@ -11,6 +11,7 @@ describe('curriculum', () => {
     expect(translateText('braille', 'ab')).toBe('⠁⠃');
     expect(brailleFor('1')).toEqual([[3,4,5,6],[1]]);
     expect(translateText('braille', '1')).toBe('⠼⠁');
+    expect(translateText('braille', '12a 30')).toBe('⠼⠁⠃⠰⠁ ⠼⠉⠚');
   });
   it('has international morse for A to Z and 0 to 9', () => {
     expect(courses[2].cards.filter(c => c.group === 'letters')).toHaveLength(26);

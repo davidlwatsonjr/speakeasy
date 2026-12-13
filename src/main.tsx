@@ -13,7 +13,7 @@ import { GuidedTraining } from './guided/GuidedTraining';
 import { guidedStorageKey,readGuided } from './guided/progress';
 import { TRAINING_STORAGE_KEY, readTrainingProgress } from './morse/curriculum/progress';
 import { languageLabel } from './lib/languageSelection';
-import { brailleFor, courseById, courses, translateText, type CourseId } from './data/courses';
+import { brailleTextCells, courseById, courses, translateText, type CourseId } from './data/courses';
 import { calculateMetrics, cardsFor, generateQuestions, matchesAnswer, shuffle, type Attempt, type Question, type TestDirection, type TestLength, type TestUnit } from './lib/practice';
 import { playMorse, stopMorse } from './lib/audio';
 import { addSession, initialPreferences, rateCard, readPreferences, storageKey, type AccessibilityPreferences } from './lib/storage';
@@ -632,9 +632,11 @@ function App() {
                 ?<div className="morse-text" role="img" aria-label={describeMorsePattern(translateText(id,input))}>
                   {translateText(id,input).replaceAll('.', '·').replaceAll('-', '−')}
                  </div>
+                :id==='braille'?<div className="type-sequence">{brailleTextCells([...input].slice(0,50).join('')).map((cells,i)=>
+                  cells===' '?<span key={i} className="word-gap"/>:
+                  <span className="type-cell" key={i}>{cells?.map((dots,j)=><BrailleCell key={j} dots={dots}/>)??'·'}</span>)}</div>
                 :<div className="type-sequence">{[...input.toUpperCase()].slice(0,50).map((ch,i)=>
                    ch===' '?<span key={i} className="word-gap"/>:
-                   id==='braille'?<span className="type-cell" key={i}>{brailleFor(ch)?.map((dots,j)=><BrailleCell key={j} dots={dots}/>)??'?'}</span>:
                    /^[A-Z]$/.test(ch)?<SymbolVisual key={i} course="asl" card={courseById.asl.cards.find(c=>c.label===ch)!} compact/>:<span key={i}>·</span>)}</div>}
             </div>)}
           </div>

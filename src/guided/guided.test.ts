@@ -13,6 +13,24 @@ describe('shared guided curriculum',()=>{
       expect(set.every(q=>GUIDED_LESSONS[course][0].symbols.includes(q.symbol))).toBe(true);
     }
   });
+  it('mixes missed material into distinct whole-word prompts',()=>{
+    const questions=makeQuestions('braille',6,()=>.2,['CAT','Z']);
+    expect(questions).toHaveLength(15);
+    expect(new Set(questions.map(q=>q.symbol)).size).toBe(15);
+    expect(questions.some(q=>q.symbol.includes('Z')||q.symbol==='CAT')).toBe(true);
+    expect(questions.every(q=>q.activity==='read-word'&&/^[A-Z]{3,6}$/.test(q.symbol))).toBe(true);
+    expect(makeQuestions('asl',5,()=>.2).every(q=>q.activity==='recall-word'&&/^[A-IK-Y]{3,9}$/.test(q.symbol))).toBe(true);
+  });
+  it('advances old progress without renumbering or erasing its history',()=>{
+    const session:GuidedResult={when:1,lessonId:'digits',correct:15,total:15,attempts:[]};
+    const saved=parseGuided({version:1,lessonIndex:5,qualifyingPasses:1,history:[session]},'braille');
+    expect(parseGuided({...saved,qualifyingPasses:2},'braille').lessonIndex).toBe(6);
+    const advanced=completeGuided('braille',saved,session);
+    expect(advanced.lessonIndex).toBe(6);
+    expect(advanced.history).toEqual([session,session]);
+    const mastered={...advanced,qualifyingPasses:2};
+    expect(parseGuided(mastered,'braille')).toEqual(mastered);
+  });
   it('knows braille dot patterns and compares as sets',()=>{
     expect(expectedDots('A')).toEqual([1]);
     expect(expectedDots('K')).toEqual([1,3]);

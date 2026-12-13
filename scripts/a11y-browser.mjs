@@ -91,6 +91,48 @@ try {
   await audit('braille/guided-compose');
   await page.evaluate(()=>localStorage.removeItem('speakeasy:guided:braille:v1'));
 
+  // Exercise the appended guided word lessons at a narrow viewport.
+  await page.setViewportSize({width:320,height:540});
+  for(const [course,lessonIndex] of [['braille',6],['asl',5]]){
+    await page.goto(ORIGIN+'/?course='+course+'&mode=study');
+    const key='speakeasy:guided:'+course+':v1';
+    await page.evaluate(([key,lessonIndex])=>localStorage.setItem(key,JSON.stringify({
+      version:1,lessonIndex,qualifyingPasses:0,history:[]
+    })),[key,lessonIndex]);
+    await page.reload();
+    if(course==='asl')await page.getByLabel('Playback pace').selectOption('expert');
+    await page.getByRole('button',{name:'Start lesson'}).click();
+    const input=page.getByRole('textbox',{name:'Type the word'});
+    if(course==='asl'){
+      assert.equal(await input.count(),0,'Answer stays hidden during playback');
+      await page.getByText(/^Handshape 2 of /).waitFor();
+      await page.getByRole('button',{name:'Pause playback'}).click();
+      await audit('asl/guided-word-handshape');
+      while(await page.getByRole('button',{name:'Next handshape'}).count()){
+        await page.getByRole('button',{name:'Next handshape'}).press('Enter');
+      }
+      await page.getByRole('button',{name:'Enter word'}).press('Enter');
+      await input.waitFor();
+      await page.getByRole('button',{name:'Replay word'}).click();
+      assert.equal(await input.count(),0);
+      while(await page.getByRole('button',{name:'Next handshape'}).count()){
+        await page.getByRole('button',{name:'Next handshape'}).press('Enter');
+      }
+      await page.getByRole('button',{name:'Enter word'}).press('Enter');
+    }else{
+      const cells=await page.getByRole('group',{name:'Braille word'}).getByRole('img').count();
+      assert.ok(cells>=3&&cells<=6);
+    }
+    await audit(course+'/guided-word-answer');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await input.fill('AAA');
+    await input.press('Enter');
+    await page.locator('.guided-feedback').waitFor();
+    await page.getByRole('button',{name:'End lesson'}).click();
+    await page.evaluate(key=>localStorage.removeItem(key),key);
+  }
+  await page.setViewportSize({width:390,height:844});
+
   // Guided listening: audio finishes before entry opens; an incorrect
   // character yields feedback; unfinished work can be ended without changing
   // the user's existing flashcard mastery.

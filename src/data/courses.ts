@@ -55,7 +55,7 @@ export const courses: Course[] = [
     }))
   },
   {
-    id: 'braille', name: 'Braille', subtitle: 'Read by touch',
+    id: 'braille', name: 'Braille', subtitle: 'Practice visual Braille',
     description: 'Explore uncontracted (Grade 1) English Braille using six-dot cells.',
     color: '#f3b65f', lessons: 'Letters + numbers',
     cards: [
@@ -85,15 +85,25 @@ export const brailleFor = (letter: string): number[][] | null => {
   if (brailleNumbers[letter]) return [numberSign, brailleDots[brailleNumbers[letter]]];
   return null;
 };
+export function brailleTextCells(input: string): (number[][] | ' ' | null)[] {
+  let numeric = false;
+  return [...input].map(character => {
+    const cells = brailleFor(character);
+    const wasNumeric = numeric;
+    numeric = /^[0-9]$/.test(character);
+    if (character === ' ') return ' ';
+    if (!cells || !wasNumeric) return cells;
+    if (numeric) return cells.slice(1);
+    if (/^[A-J]$/i.test(character)) return [[5,6], ...cells];
+    return cells;
+  });
+}
 export const unicodeBraille = (dots: number[]): string => {
   const offset = dots.reduce((bits, dot) => bits | (1 << (dot - 1)), 0);
   return String.fromCodePoint(0x2800 + offset);
 };
 export const translateText = (course: CourseId, input: string): string => {
   if (course === 'asl') return input.toUpperCase().replace(/[^A-Z\s]/g, '');
-  if (course === 'braille') return [...input].map(ch => {
-    if (ch === ' ') return ' ';
-    return brailleFor(ch)?.map(unicodeBraille).join('') ?? '·';
-  }).join('');
+  if (course === 'braille') return brailleTextCells(input).map(cells => cells === ' ' ? ' ' : cells?.map(unicodeBraille).join('') ?? '·').join('');
   return input.toUpperCase().split(' ').map(word => [...word].map(c => morseMap[c] ?? '').filter(Boolean).join(' ')).join(' / ');
 };

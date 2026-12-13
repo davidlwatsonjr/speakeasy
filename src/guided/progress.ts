@@ -9,7 +9,8 @@ export function parseGuided(value:unknown,course:GuidedCourse):GuidedProgress{
   const data=value as Partial<GuidedProgress>;
   const max=GUIDED_LESSONS[course].length-1;
   const lessonIndex=Number.isInteger(data.lessonIndex)?Math.max(0,Math.min(max,data.lessonIndex!)):0;
-  return {version:1,lessonIndex,qualifyingPasses:data.qualifyingPasses===1?1:0,
+  const unlockWordLesson=data.qualifyingPasses===GUIDED_PASSES&&lessonIndex===max-1;
+  return {version:1,lessonIndex:unlockWordLesson?max:lessonIndex,qualifyingPasses:data.qualifyingPasses===2&&lessonIndex===max?2:data.qualifyingPasses===1?1:0,
     history:Array.isArray(data.history)?data.history.filter(r=>r&&typeof r.when==='number'&&typeof r.lessonId==='string'
       &&typeof r.total==='number'&&typeof r.correct==='number'&&Array.isArray(r.attempts)).slice(-40):[]};
 }
@@ -24,7 +25,7 @@ export function completeGuided(course:GuidedCourse,current:GuidedProgress,result
   const lessons=GUIDED_LESSONS[course];
   const active=lessons[current.lessonIndex];
   const passed=result.lessonId===active.id&&passesSession(result.correct,result.total);
-  let qualifyingPasses=passed?current.qualifyingPasses+1:0;
+  let qualifyingPasses=passed?current.qualifyingPasses+1:current.qualifyingPasses===GUIDED_PASSES?GUIDED_PASSES:0;
   let lessonIndex=current.lessonIndex;
   if(qualifyingPasses>=GUIDED_PASSES&&lessonIndex<lessons.length-1){
     lessonIndex++;qualifyingPasses=0;

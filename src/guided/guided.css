@@ -42,3 +42,9 @@
 .guided-result-actions{display:flex;gap:8px}.guided-result-actions button{flex:1;min-height:44px}
 .enhanced-contrast .guided-lesson-card,.enhanced-contrast .guided-milestones,.enhanced-contrast .guided-prompt{background:#000;border-color:#fff}
 @media(max-width:380px){.guided-header{flex-wrap:wrap}.guided-level{padding:4px 7px}.guided-prompt{min-height:125px}.guided-result-actions{flex-direction:column}}
+.guided-word-cells{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%;max-width:400px}
+.guided-word-cells .braille-cell{width:clamp(28px,10vw,50px);height:clamp(42px,15vw,72px);padding:4px;gap:3px}
+.guided-playback{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.guided-playback button{min-height:44px}
+.guided-pace{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#e0eff8}
+.guided-pace select{min-height:44px;color:#fff;background:#19344a;border:1px solid #91b4c5;border-radius:8px;padding:0 8px}

@@ -2,7 +2,7 @@
 
 Reviewed December 13, 2026. [Project handoff and release history](PROJECT_HANDOFF.md).
 
-This is the active cross-feature roadmap. Completed releases and current implementation evidence are in the project handoff. Fix verified accuracy and accessibility defects first. The initial guided word increments precede account staging. The Google and magic-link implementations are already in source, awaiting operational verification.
+This is the active cross-feature roadmap. Completed releases and current implementation evidence are in the project handoff. Fix verified accuracy and accessibility defects first. The initial guided word increments are implemented. Phase 4 account staging is next. The Google and magic-link implementations are already in source, awaiting operational verification.
 
 ## Product mission and boundaries
 
@@ -14,16 +14,16 @@ Preserve compact two-dropdown navigation (Languages and Mode), multimode and mul
 
 | Phase | Priority | Work | Completion criteria |
 | --- | --- | --- | --- |
-| 1 | Critical | Accuracy and accessibility | Audit ASL J/Z motion, Braille dot and number-indicator data, and keyboard, screen-reader and narrow-screen behavior. Correct confirmed defects and stale README claims about Type decoding. |
-| 2 | High | Braille guided word reading | Use the offline word bank for uncontracted whole-word recognition and error-focused review. Preserve existing alphabet, digit and composition progress. |
-| 3 | High | ASL receptive word practice | Reuse Word Recall for timed 3–9-letter sequences with replay and adjustable speed. Validate J/Z movement and asset rights before using those assets in assessed drills. |
+| 1 | Critical | Accuracy and accessibility | Audit ASL J/Z motion, Braille dot and number-indicator data, and keyboard, screen-reader and narrow-screen behavior. Braille number-mode correction, keyboard focus and narrow-screen checks implemented. J/Z motion review continues in Phase 10. |
+| 2 | High | Braille guided word reading | Implemented offline 3–6-letter whole-word recognition and error-focused review with existing progress preserved. |
+| 3 | High | ASL receptive word practice | Implemented offline 3–9-letter recall with Word Recall pacing, manual stepping and replay. Guided scored words omit J/Z until Phase 10 validates motion assets. |
 | 4 | High | Independent backend and Google sync | Keep the API in server/ in the SpeakEasy repo. Provision SpeakEasy-owned Firebase/GCP, Auth, Firestore, Cloud Run, IAM, Artifact Registry and deployment credentials. Deploy Cloud Run separately from Pages. Validate guest import, offline fallback and progress recovery on two devices. Review quotas and launch cost at staging. |
 | 5 | High | Email magic links | Validate delivery, cross-device completion, same-UID provider linking, expired links and mobile/PWA callbacks. Keep the email feature flag off until these checks pass. |
 | 6 | High | Sync hardening and privacy | Before broad rollout, verify retry durability and concurrent edits, improve event-level conflict merging, and implement account export/deletion, cloud progress deletion and abuse controls. |
 | 7 | High | Natural-language Morse head copy | Add curated phrases and short sentences, calibrated speed progression and learner checks. Preserve offline playback and Farnsworth timing. |
 | 8 | Medium | Shared retention and portable progress | Add spaced review, per-skill trends and portable local progress import/export. Keep mastery measures specific to each skill. |
 | 9 | Medium | Uncontracted Braille conventions | Validate UEB capitalization, numeric mode and punctuation. Add uncontracted sentence practice and accessible six-key input. |
-| 10 | Medium | ASL motion and production practice | Obtain rights-cleared signer video and qualified review. Add variable-speed receptive drills and a self-assessment rubric. Learner recordings stay local. |
+| 10 | Medium | ASL motion and production practice | Obtain rights-cleared signer video and qualified review, including J/Z movement and transitions. Add variable-speed receptive drills and a self-assessment rubric. Learner recordings stay local. |
 | 11 | Medium | Morse sending and radio practice | Add keyboard and touch keying with timing feedback, followed by optional callsigns, Q codes, simulated exchanges and noisy-signal drills. |
 | 12 | Blocked | Contracted and tactile Braille | Requires specialist-reviewed UEB content and suitable tactile hardware or materials. |
 | 13 | Blocked | Full conversational ASL | Requires Deaf-informed curriculum, qualified review and rights-cleared video for vocabulary, grammar, expression and cultural context. |

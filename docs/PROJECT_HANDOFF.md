@@ -44,7 +44,7 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 
 - **VERIFIED:** Initial guided ASL fingerspelling and visual/uncontracted Braille courses are deployed; see [Actions 48940257124](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940257124). Pedagogical stages, asset/standards constraints, test acceptance and scope limitations are in [ASL_BRAILLE_GUIDED.md](ASL_BRAILLE_GUIDED.md).
 - **Priority source of truth:** [ROADMAP.md](ROADMAP.md) combines Morse, ASL, Braille and shared work into one ranked backlog; Google Drive companion [SpeakEasy — Unified Product Roadmap](https://docs.google.com/document/d/13NKmAs1DKRNGLGT9vPUrjZJ_HZDzEpqk6pB0eaPxi0I/edit). Do not create additional independently ranked trackers.
-- **Next development:** Extend Braille guided exercises to words, ASL to timed receptive word sequences, verify J/Z authenticity, and review course content with qualified educators. Foundations and initial guided curricula have been implemented.
+- **Next development:** Stage the SpeakEasy-owned backend and two-device Google sync. The guided word lessons are implemented. Qualified J/Z motion and asset review remains with ASL motion work.
 - **Learning boundaries:** ASL fingerspelling is not a complete sign language curriculum. On-screen Braille recognition is not tactile Braille proficiency. Full ASL, contractions and tactile methods need appropriate expert review and media/hardware.
 - **Release baseline:** The latest preplanning production workflow is [48937739628](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48937739628), completed successfully at `efc2f7f1cad7b166c69315b8424d251022c71946`. The planning commits preceded the verified guided-course implementation.
 
@@ -67,7 +67,7 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 
 ## Planned, not yet implemented
 
-All outstanding work is prioritized in [ROADMAP.md](ROADMAP.md); no separate per-feature ranked backlog should override it. The next release target is guided word/sentence work and content review, then the P1 optional-auth/cross-device sync vertical slice with Google first and email magic links second. Morse meaningful phrase-copy, retention and sending remain queued based on that shared roadmap.
+All outstanding work is prioritized in [ROADMAP.md](ROADMAP.md); no separate per-feature ranked backlog should override it. The next release target is optional-auth/cross-device sync with Google first and email magic links second. Morse meaningful phrase-copy, retention and sending remain queued based on that shared roadmap.
 
 Do not claim the pending work has shipped. Commercial/monetization planning is private and must not be placed in the public repo.
 
@@ -91,4 +91,10 @@ GitHub Actions [48943438769](https://github.com/davidlwatsonjr/speakeasy/actions
 
 ## Roadmap maintenance — December 13, 2026
 
-The shared guided foundation and introductory Braille/ASL courses are complete and retained above as release history. The [active roadmap](ROADMAP.md) is numbered 1–13. Start with the accuracy and accessibility audit, then Braille whole-word reading and ASL timed receptive words. Google sync staging and email magic-link verification follow. SpeakEasy and Arcade each own their runtime services, identity, data and deployment credentials. SpeakEasy keeps its backend in `server/` with an independent Cloud Run deployment workflow. Portfolio-wide SSO is deferred unless demonstrated user value or substantial measured costs warrant a separate decision.
+The shared guided foundation and introductory Braille/ASL courses are complete and retained above as release history. The [active roadmap](ROADMAP.md) is numbered 1–13. The accuracy fixes and guided word lessons are implemented. Google sync staging and email magic-link verification follow. SpeakEasy and Arcade each own their runtime services, identity, data and deployment credentials. SpeakEasy keeps its backend in `server/` with an independent Cloud Run deployment workflow. Portfolio-wide SSO is deferred unless demonstrated user value or substantial measured costs warrant a separate decision.
+
+## Guided words and accuracy increment
+
+- Visual Braille Study now adds a 3–6-letter uncontracted word lesson after digits and reuses missed words or letters in later sessions. Live Braille Type and copy share numeric indicator handling for consecutive digits. Reference: [UEB Online numeric mode](https://uebonline.org/wp-content/uploads/2022/01/Unified-English-Braille-Training-Manual-Introductory-Mathematics-First-Edition-Rev7.pdf#page=8).
+- ASL Study now adds a 3–9-letter word lesson after mixed alphabet, with timed and manual playback and replay. J/Z are excluded from scored word prompts pending qualified motion validation and rights-cleared motion assets. Existing reference diagrams remain available. Reference: [Cleary School fingerspelling chart](https://www.cdc.gov/hearing-loss-children-guide/media/pdfs/fingerspelling.pdf).
+- Existing lesson positions and storage keys remain stable. The browser suite checks 320px word views, keyboard progression, timed playback and replay. Release verification is tracked on the corresponding main commit in Actions.

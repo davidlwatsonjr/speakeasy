@@ -15,7 +15,7 @@
 
 ## Notes
 
-ASL here covers the *fingerspelling alphabet*, not ASL as a language; J and Z require motion and have guidance rather than a static image. Word tests avoid those moving letters until animated references are available. Braille is a **visual** representation only and does not teach touch, contractions, or encoding capitalization marks. The Morse examples use International Morse code.
+ASL here covers the *fingerspelling alphabet*, not ASL as a language; J and Z require motion and use static illustrations of the motion paths. Word tests avoid those moving letters until animated references are available. Braille is a **visual** representation only and does not teach touch, contractions, or encoding capitalization marks. The Morse examples use International Morse code.
 
 ## Local development
 
@@ -73,6 +73,12 @@ The URL follows course, mode, and public study card or test configuration. Brows
 The app targets WCAG 2.2 AA. Keyboard-accessible custom selectors, guided lessons, native modal focus containment, non-color answer feedback, readable symbol descriptions, responsive reflow and local accessibility preferences are supported. Timed tests are optional; a 10-question untimed session and accuracy-only display are available. Morse speed and volume are adjustable offline. Automated checks do not by themselves establish WCAG conformance; manual screen-reader, zoom and assistive-technology testing remain necessary. ASL descriptions are supplementary to visual handshapes; Braille is visual or dot-position instruction, not tactile instruction.
 
 Run `npm run lint:a11y` for static JSX accessibility checks. After `npm run build` and `npx playwright install chromium`, run `npm run test:a11y` for axe WCAG 2.2 AA checks, keyboard tab and question focus tests, settings dismissal and persistence, and 320 CSS-pixel reflow. Both checks gate Pages deployments.
+
+## Guided word practice
+
+Visual Braille Study adds uncontracted 3–6 letter words after the digits lesson. Read the cells in order and type the word. The drill mixes missed words and letters into later sessions.
+
+ASL Study adds 3–9 letter fingerspelling recall after the mixed alphabet lesson. Step through handshapes at your own pace or choose timed playback, then type the word or replay it. Guided word prompts omit J and Z pending validated motion assets. Both lessons work offline and use the existing course progress.
 
 ## Word Recall (sequential visual word test)
 

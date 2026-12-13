@@ -39,3 +39,7 @@ For any new task verify latest repo head and Actions run, fix CI failures withou
 ## Release evidence
 
 [GitHub Actions 48940257124](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48940257124) succeeded, with 40 unit tests, accessibility lint, Vite production build, offline precache/launch verification and Playwright/axe tests for Braille and ASL guided curricula, Braille composition, progress dialogs, regular flashcard fallback and the existing Morse training. This is automatic regression evidence; manual assistive technology and educator reviews are still pending.
+
+## Guided word lessons
+
+The Braille word lesson follows digits and presents one uncontracted whole word at a time. The ASL word lesson follows mixed alphabet and presents static handshapes at a selected Word Recall pace or one step at a time. Both use 15 distinct offline dictionary items with up to five prompts drawn from recent errors when available. Existing lesson indices and storage keys are preserved. ASL motion validation and adding J/Z to scored word sequences remain part of the motion phase.
