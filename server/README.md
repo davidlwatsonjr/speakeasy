@@ -1,6 +1,6 @@
-# SpeakEasy API (not deployed)
+# SpeakEasy API
 
-Independent Cloud Run/Firestore API for SpeakEasy learning progress. **No live backend has been provisioned or connected by this repo change.** Read [authentication implementation and setup](../docs/AUTH_IMPLEMENTATION.md) before deploying.
+Independent Cloud Run/Firestore API for SpeakEasy learning progress. Read [authentication implementation and setup](../docs/AUTH_IMPLEMENTATION.md) before deploying.
 
 ## Local tests
 
@@ -15,6 +15,7 @@ The test harness uses an in-memory store and injected token verifier, so no real
 ## Contract
 
 - `GET /healthz` without auth.
+- `GET /v1/progress` with Firebase ID token. Returns all five allowlisted records in one response, keyed by progress record. Missing documents are `null`. The server reads the documents for the verified UID with Firestore `getAll`.
 - `GET /v1/progress/:key` with Firebase ID token. Returns revision, updatedAt, value or a tombstone.
 - `PUT /v1/progress/:key` with Firebase ID token and `{baseRevision,value:{schemaVersion:1,storageKey:key,json:'...'}}`.
 - `DELETE /v1/progress/:key` with token and `{baseRevision}`. Leaves an incremented tombstone so stale devices cannot recreate deleted progress with revision 0.
@@ -25,6 +26,6 @@ The test harness uses an in-memory store and injected token verifier, so no real
 
 The runtime imports Firebase Admin SDK and must have `FIREBASE_PROJECT_ID` and keyless Application Default Credentials through a dedicated Cloud Run service account. Do not deploy over `arcade-api`; it is a separate service.
 
-## Operations still required
+## Release and pilot verification
 
-Approve quota/billing, rate limits and observability, validate Firestore real transactions in staging, implement deletion/export/privacy obligations, then enable the frontend repository configuration. Firebase SDK email-link callback and provider linking must be tested separately in a real browser. Never claim live sync based solely on passing source unit tests.
+Approve quota/billing, rate limits and observability, validate Firestore real transactions in staging, implement deletion/export/privacy obligations, and verify the frontend configuration. Firebase SDK email-link callback and provider linking must be tested separately in a real browser. Never claim live sync based solely on passing source unit tests.
