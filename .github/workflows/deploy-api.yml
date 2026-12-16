@@ -64,16 +64,19 @@ jobs:
             --update-env-vars="FIREBASE_PROJECT_ID=$PROJECT_ID"
           service_url="$(gcloud run services describe "$SERVICE" \
             --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')"
-          echo "Checking $service_url/healthz"
-          health="$(curl --fail --silent --show-error --retry 5 --retry-all-errors \
-            --retry-delay 3 --max-time 15 "$service_url/healthz")"
-          jq -e '.ok == true' <<< "$health"
-          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-            --header 'Origin: https://speakeasy.davidlwatsonjr.com' "$service_url/v1/progress/profile")"
+          echo "Checking $service_url/v1/progress/profile"
+          headers="$(mktemp)"
+          body="$(mktemp)"
+          origin=https://speakeasy.davidlwatsonjr.com
+          status="$(curl --silent --show-error --retry 4 --max-time 15 \
+            --dump-header "$headers" --output "$body" --write-out '%{http_code}' \
+            --header "Origin: $origin" "$service_url/v1/progress/profile")"
           if [[ "$status" != 401 ]]; then
             echo "::error::Expected HTTP 401 from the progress endpoint, got $status."
             exit 1
           fi
+          jq -e '.error == "invalid_token"' "$body"
+          tr -d '\r' < "$headers" | grep -Fxi "access-control-allow-origin: $origin"
           echo "Cloud Run URL: $service_url" >> "$GITHUB_STEP_SUMMARY"
           if [[ "${WEB_API_URL%/}" != "$service_url" ]]; then
             echo "::notice::Confirm SPEAKEASY_API_URL points to the deployed service before testing browser sync."
