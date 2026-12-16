@@ -2,7 +2,7 @@
 
 Reviewed December 13, 2026. [Project handoff and release history](PROJECT_HANDOFF.md).
 
-This is the active cross-feature roadmap. Completed releases and current implementation evidence are in the project handoff. Fix verified accuracy and accessibility defects first. The initial guided word increments are implemented. Phase 4 account staging is next. The Google and magic-link implementations are already in source, awaiting operational verification.
+This is the active cross-feature roadmap. Completed releases and current implementation evidence are in the project handoff. Fix verified accuracy and accessibility defects first. The initial guided word increments are implemented. Phase 4 is in pilot verification. Phase 5 tracks email magic-link acceptance.
 
 ## Product mission and boundaries
 
@@ -17,7 +17,7 @@ Preserve compact two-dropdown navigation (Languages and Mode), multimode and mul
 | 1 | Critical | Accuracy and accessibility | Audit ASL J/Z motion, Braille dot and number-indicator data, and keyboard, screen-reader and narrow-screen behavior. Braille number-mode correction, keyboard focus and narrow-screen checks implemented. J/Z motion review continues in Phase 10. |
 | 2 | High | Braille guided word reading | Implemented offline 3–6-letter whole-word recognition and error-focused review with existing progress preserved. |
 | 3 | High | ASL receptive word practice | Implemented offline 3–9-letter recall with Word Recall pacing, manual stepping and replay. Guided scored words omit J/Z until Phase 10 validates motion assets. |
-| 4 | High | Independent backend and Google sync | Keep the API in server/ in the SpeakEasy repo. Provision SpeakEasy-owned Firebase/GCP, Auth, Firestore, Cloud Run, IAM, Artifact Registry and deployment credentials. Deploy Cloud Run separately from Pages. Validate guest import, offline fallback and progress recovery on two devices. Review quotas and launch cost at staging. |
+| 4 | High | Independent backend and Google sync | Google sign-in and the dedicated Cloud Run API have reached pilot testing. The client schedules a sync every two seconds for an active, online account, with one authenticated snapshot request per cycle. Verify the matching API and Pages deployments, then check automatic two-device sync with the Account dialog closed, guest import, offline recovery and Firestore usage. |
 | 5 | High | Email magic links | Validate delivery, cross-device completion, same-UID provider linking, expired links and mobile/PWA callbacks. Keep the email feature flag off until these checks pass. |
 | 6 | High | Sync hardening and privacy | Before broad rollout, verify retry durability and concurrent edits, improve event-level conflict merging, and implement account export/deletion, cloud progress deletion and abuse controls. |
 | 7 | High | Natural-language Morse head copy | Add curated phrases and short sentences, calibrated speed progression and learner checks. Preserve offline playback and Farnsworth timing. |
