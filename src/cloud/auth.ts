@@ -17,7 +17,7 @@ function auth(){
   if(!cloudEnabled)throw new Error('Account sync has not been configured.');
   const name='speakeasy-cloud';
   const app=getApps().find(a=>a.name===name)??initializeApp({
-    apiKey,authDomain,projectId:'davidlwatsonjr',appId
+    apiKey,authDomain,projectId:'davidlwatsonjr-speakeasy',appId
   },name);
   return getAuth(app);
 }
@@ -61,3 +61,28 @@ export async function finishEmailLink(email:string){
   return result;
 }
 export type {User};
+export function authErrorMessage(error:unknown):string{
+  const code=error&&typeof error==='object'&&'code' in error?error.code:null;
+  switch(code){
+    case 'auth/unauthorized-domain':
+    case 'auth/unauthorized-continue-uri':
+      return 'This site is not authorized for sign-in in Firebase.';
+    case 'auth/operation-not-allowed':
+      return 'This sign-in method is disabled in Firebase.';
+    case 'auth/popup-blocked':
+      return 'Allow pop-ups for SpeakEasy, then try again.';
+    case 'auth/popup-closed-by-user':
+      return 'The Google sign-in window closed before sign-in completed.';
+    case 'auth/invalid-action-code':
+    case 'auth/expired-action-code':
+      return 'This sign-in link is invalid or has expired. Request a new link.';
+    case 'auth/network-request-failed':
+      return 'Could not reach Firebase. Check your connection and try again.';
+    case 'auth/too-many-requests':
+      return 'Too many sign-in attempts. Try again later.';
+    default:
+      return typeof code==='string'&&code.startsWith('auth/')
+        ?'Sign-in failed ('+code+'). Please try again.'
+        :'Unable to complete that request. Please try again.';
+  }
+}
