@@ -1,0 +1,74 @@
+name: Deploy SpeakEasy API
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/deploy-api.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: speakeasy-api-production
+      cancel-in-progress: false
+    env:
+      PROJECT_ID: davidlwatsonjr-speakeasy
+      REGION: us-east1
+      SERVICE: speakeasy-sync
+      WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      RUNTIME_SA: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      WEB_API_URL: ${{ vars.SPEAKEASY_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+        working-directory: server
+      - name: Verify deployment configuration
+        run: |
+          for name in WIF_PROVIDER DEPLOY_SA RUNTIME_SA; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions variable for $name"
+              exit 1
+            fi
+          done
+          for account in "$DEPLOY_SA" "$RUNTIME_SA"; do
+            if [[ "$account" != *@${PROJECT_ID}.iam.gserviceaccount.com ]]; then
+              echo "::error::Deployment and runtime identities must belong to the SpeakEasy project."
+              exit 1
+            fi
+          done
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy and verify Cloud Run service
+        run: |
+          gcloud run deploy "$SERVICE" --quiet \
+            --project="$PROJECT_ID" --region="$REGION" --source=server \
+            --service-account="$RUNTIME_SA" --allow-unauthenticated \
+            --min-instances=0 --max-instances=2 --memory=512Mi \
+            --update-env-vars="FIREBASE_PROJECT_ID=$PROJECT_ID"
+          service_url="$(gcloud run services describe "$SERVICE" \
+            --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')"
+          curl --fail --silent --show-error --retry 4 "$service_url/healthz" | jq -e '.ok == true'
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --header 'Origin: https://speakeasy.davidlwatsonjr.com' "$service_url/v1/progress/profile")"
+          test "$status" = 401
+          echo "Cloud Run URL: $service_url" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${WEB_API_URL%/}" != "$service_url" ]]; then
+            echo "::notice::Confirm SPEAKEASY_API_URL points to the deployed service before testing browser sync."
+          fi
