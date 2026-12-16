@@ -42,7 +42,13 @@ export function createHandler({verify,store,origin=ORIGIN,limit=MAX_BYTES}){
     if(!/^Bearer [^\s]+$/.test(auth)){error(res,401,'invalid_token');return;}
     let uid;
     try{uid=await verify(auth.slice(7));if(typeof uid!=='string'||!uid){error(res,401,'invalid_token');return;}}
-    catch{error(res,401,'invalid_token');return;}
+    catch(e){
+      if(['auth/insufficient-permission','auth/internal-error','auth/project-not-found','app/invalid-credential','app/network-error'].includes(e?.code)){
+        console.error(JSON.stringify({severity:'ERROR',message:'Firebase token verification unavailable',code:e.code}));
+        error(res,503,'temporarily_unavailable');return;
+      }
+      error(res,401,'invalid_token');return;
+    }
     const key=match[1];
     try{
       if(req.method==='GET'){
@@ -71,6 +77,8 @@ export function createHandler({verify,store,origin=ORIGIN,limit=MAX_BYTES}){
       send(res,200,{revision:result.revision,updatedAt:result.updatedAt,deleted:result.deleted});
     }catch(e){
       if(e?.status){error(res,e.status,e.message);return;}
+      const code=Number.isInteger(e?.code)?e.code:undefined;
+      console.error(JSON.stringify({severity:'ERROR',message:'Firestore progress operation failed',method:req.method,code}));
       // Never return tokens, stack traces, Firestore errors, or payloads.
       error(res,503,'temporarily_unavailable');
     }
