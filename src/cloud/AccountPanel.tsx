@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {cloudApi} from './api';
 import {
-  cloudUrl,magicLinkEnabled,emailLinkPending,finishEmailLink,loginGoogle,logout,pendingEmail,
+  authErrorMessage,cloudUrl,magicLinkEnabled,emailLinkPending,finishEmailLink,loginGoogle,logout,pendingEmail,
   requestEmailLink,subscribeAuth,type User
 } from './auth';
 import {
@@ -78,8 +78,8 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
     if(busy)return;
     setBusy(true);setError('');setNotice('');
     try{await action()}
-    catch(e){setError(e instanceof Error&&/valid email|Open this link|not been configured/.test(e.message)
-      ?e.message:'Unable to complete that request. Please try again.')}
+    catch(e){setError(e instanceof Error&&/valid email|Open this link|not been configured|invalid or has expired/.test(e.message)
+      ?e.message:authErrorMessage(e))}
     finally{setBusy(false)}
   }
   async function activate(choice:'upload'|'download'){
