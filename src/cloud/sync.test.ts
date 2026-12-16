@@ -13,7 +13,7 @@ const records=():Record<(typeof CLOUD_KEYS)[number],{revision:number;json:string
 function fakeApi(){
   const data=records();
   const api={
-    read:vi.fn(async(key:(typeof CLOUD_KEYS)[number])=>({...data[key]})),
+    readAll:vi.fn(async()=>structuredClone(data)),
     write:vi.fn(async(key:(typeof CLOUD_KEYS)[number],revision:number,json:string|null)=>{
       if(data[key].revision!==revision)throw new SyncConflict();
       data[key]={revision:revision+1,json};

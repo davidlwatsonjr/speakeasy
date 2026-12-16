@@ -29,10 +29,10 @@ export function activatedAccount(uid:string):boolean{
   return localStorage.getItem(ACTIVE_ACCOUNT_KEY)===uid&&loadBaseline(uid)!==null;
 }
 export async function readRemoteAll(api:ReturnType<typeof cloudApi>){
-  const entries=await Promise.all(CLOUD_KEYS.map(async key=>({key,...await api.read(key)})));
+  const entries=await api.readAll();
   const values=emptySnapshot();
   const revisions={} as Record<CloudKey,number>;
-  for(const entry of entries){values[entry.key]=entry.json;revisions[entry.key]=entry.revision;}
+  for(const key of CLOUD_KEYS){values[key]=entries[key].json;revisions[key]=entries[key].revision;}
   return {values,revisions};
 }
 /** Deliberate first sync choice: never silently reconcile unrelated guest and

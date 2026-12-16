@@ -34,8 +34,9 @@ export function createHandler({verify,store,origin=ORIGIN,limit=MAX_BYTES}){
     if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
     if(req.url==='/healthz'&&req.method==='GET'){send(res,200,{ok:true});return;}
     const path=new URL(req.url||'/', 'https://local.invalid').pathname;
+    const batchRead=req.method==='GET'&&path==='/v1/progress';
     const match=/^\/v1\/progress\/([a-z-]+)$/.exec(path);
-    if(!match||!SUPPORTED_KEYS.has(match[1])||!['GET','PUT','DELETE'].includes(req.method)){
+    if(!batchRead&&(!match||!SUPPORTED_KEYS.has(match[1])||!['GET','PUT','DELETE'].includes(req.method))){
       error(res,404,'not_found');return;
     }
     const auth=req.headers.authorization||'';
@@ -49,8 +50,11 @@ export function createHandler({verify,store,origin=ORIGIN,limit=MAX_BYTES}){
       }
       error(res,401,'invalid_token');return;
     }
-    const key=match[1];
     try{
+      if(batchRead){
+        send(res,200,await store.readAll(uid,[...SUPPORTED_KEYS]));return;
+      }
+      const key=match[1];
       if(req.method==='GET'){
         const current=await store.read(uid,key);
         if(!current){error(res,404,'not_found');return;}

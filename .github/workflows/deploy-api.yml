@@ -64,13 +64,13 @@ jobs:
             --update-env-vars="FIREBASE_PROJECT_ID=$PROJECT_ID"
           service_url="$(gcloud run services describe "$SERVICE" \
             --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')"
-          echo "Checking $service_url/v1/progress/profile"
+          echo "Checking $service_url/v1/progress"
           headers="$(mktemp)"
           body="$(mktemp)"
           origin=https://speakeasy.davidlwatsonjr.com
           status="$(curl --silent --show-error --retry 4 --max-time 15 \
             --dump-header "$headers" --output "$body" --write-out '%{http_code}' \
-            --header "Origin: $origin" "$service_url/v1/progress/profile")"
+            --header "Origin: $origin" "$service_url/v1/progress")"
           if [[ "$status" != 401 ]]; then
             echo "::error::Expected HTTP 401 from the progress endpoint, got $status."
             exit 1

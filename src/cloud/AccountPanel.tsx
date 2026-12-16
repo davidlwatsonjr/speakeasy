@@ -43,9 +43,8 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
   useEffect(()=>{if(emailLinkPending())setHasLink(true)},[]);
   const remoteData=useCallback(async()=>{
     if(!account)return null;
-    const keys=['profile','morse-training','morse-timing','guided-asl','guided-braille'] as const;
-    const remote=await Promise.all(keys.map(key=>account.read(key)));
-    return remote.some(v=>v.json!==null);
+    const remote=await account.readAll();
+    return Object.values(remote).some(v=>v.json!==null);
   },[account]);
   useEffect(()=>{
     if(!user||active||hasLink||hasRemote!==null||!account)return;

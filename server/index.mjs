@@ -11,6 +11,10 @@ const auth=getAuth();
 const collection=db.collection('speakeasyUsers');
 const location=(uid,key)=>collection.doc(uid).collection('progress').doc(key);
 const store={
+  async readAll(uid,keys){
+    const docs=await db.getAll(...keys.map(key=>location(uid,key)));
+    return Object.fromEntries(keys.map((key,index)=>[key,docs[index].exists?docs[index].data():null]));
+  },
   async read(uid,key){
     const doc=await location(uid,key).get();
     return doc.exists?doc.data():null;

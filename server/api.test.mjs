@@ -18,6 +18,7 @@ async function request(handler,method,path,{token='u1',origin='https://speakeasy
 function fixture(){
   const docs=new Map();
   const store={
+    readAll:async(uid,keys)=>Object.fromEntries(keys.map(key=>[key,docs.get(uid+':'+key)||null])),
     read:async(uid,key)=>docs.get(uid+':'+key)||null,
     compareAndSwap:async(uid,key,baseRevision,value)=>{
       const id=uid+':'+key,current=docs.get(id),revision=current?.revision??0;
@@ -56,4 +57,16 @@ test('reject malformed values, unsupported key and unauthenticated writes',async
   assert.equal((await request(handler,'PUT',path,{body:payload('profile')})).status,400);
   assert.equal((await request(handler,'PUT',path,{body:{baseRevision:0,value:{schemaVersion:1,storageKey:'morse-training',json:'nope'}}})).status,400);
   assert.equal((await request(handler,'PUT',path,{token:null,body:payload('morse-training')})).status,401);
+});
+
+test('batch progress reads require a token and isolate records by UID',async()=>{
+  const handler=fixture();
+  assert.equal((await request(handler,'GET','/v1/progress',{token:null})).status,401);
+  await request(handler,'PUT','/v1/progress/guided-asl',{body:payload('guided-asl')});
+  const own=await request(handler,'GET','/v1/progress');
+  const other=await request(handler,'GET','/v1/progress',{token:'u2'});
+  assert.equal(own.status,200);
+  assert.deepEqual(Object.keys(own.body),[...SUPPORTED_KEYS]);
+  assert.equal(own.body['guided-asl'].value.json,'{"lesson":3}');
+  assert.ok(Object.values(other.body).every(value=>value===null));
 });

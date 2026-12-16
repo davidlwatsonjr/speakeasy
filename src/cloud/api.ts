@@ -1,4 +1,4 @@
-import {type CloudKey,serializeProgress} from './snapshot';
+import {CLOUD_KEYS,type CloudKey,serializeProgress} from './snapshot';
 export interface RemoteRecord {
   revision:number;updatedAt:string;deleted?:boolean;
   value?:{schemaVersion:1;storageKey:CloudKey;json:string}
@@ -9,28 +9,45 @@ export class CloudUnavailable extends Error{constructor(){super('Cloud sync is c
 export function cloudApi(base:string,token:()=>Promise<string>){
   const url=new URL(base);
   if(url.protocol!=='https:'&&url.hostname!=='localhost')throw new Error('Sync requires HTTPS.');
-  async function request(key:CloudKey,method:'GET'|'PUT'|'DELETE',body?:object):Promise<Response>{
-    try{return await fetch(new URL('/v1/progress/'+key,url),{
+  async function request(path:string,method:'GET'|'PUT'|'DELETE',body?:object):Promise<Response>{
+    try{return await fetch(new URL(path,url),{
       method,headers:{Authorization:'Bearer '+await token(),...(body?{'Content-Type':'application/json'}:{})},
       ...(body?{body:JSON.stringify(body)}:{}),
       signal:AbortSignal.timeout(20000),
       cache:'no-store'
     })}catch{throw new CloudUnavailable()}
   }
+  function decode(key:CloudKey,record:RemoteRecord|null):RemoteState{
+    if(record===null)return {revision:0,json:null};
+    if(!record||!Number.isSafeInteger(record.revision))throw new CloudUnavailable();
+    if(record.deleted)return {revision:record.revision,json:null};
+    if(record.value?.storageKey!==key||record.value?.schemaVersion!==1||typeof record.value?.json!=='string')throw new CloudUnavailable();
+    try{JSON.parse(record.value.json)}catch{throw new CloudUnavailable();}
+    return {revision:record.revision,json:record.value.json};
+  }
+  function recordPath(key:CloudKey){return '/v1/progress/'+key;}
+  async function read(key:CloudKey):Promise<RemoteState>{
+    const response=await request(recordPath(key),'GET');
+    if(response.status===404)return decode(key,null);
+    if(!response.ok)throw new CloudUnavailable();
+    return decode(key,await response.json() as RemoteRecord);
+  }
   return {
-    async read(key:CloudKey):Promise<RemoteState>{
-      const response=await request(key,'GET');
-      if(response.status===404)return {revision:0,json:null};
+    read,
+    async readAll():Promise<Record<CloudKey,RemoteState>>{
+      const response=await request('/v1/progress','GET');
+      // Pages and Cloud Run can deploy in either order.
+      if(response.status===404){
+        const entries=await Promise.all(CLOUD_KEYS.map(async key=>[key,await read(key)] as const));
+        return Object.fromEntries(entries) as Record<CloudKey,RemoteState>;
+      }
       if(!response.ok)throw new CloudUnavailable();
-      const record=await response.json() as RemoteRecord;
-      if(record.deleted&&Number.isSafeInteger(record.revision))return {revision:record.revision,json:null};
-      if(!Number.isSafeInteger(record.revision)||record.value?.storageKey!==key
-        ||record.value?.schemaVersion!==1||typeof record.value?.json!=='string')throw new CloudUnavailable();
-      try{JSON.parse(record.value!.json)}catch{throw new CloudUnavailable()}
-      return {revision:record.revision,json:record.value!.json};
+      const records=await response.json() as Record<CloudKey,RemoteRecord|null>;
+      if(!records||typeof records!=='object')throw new CloudUnavailable();
+      return Object.fromEntries(CLOUD_KEYS.map(key=>[key,decode(key,records[key])])) as Record<CloudKey,RemoteState>;
     },
     async write(key:CloudKey,revision:number,json:string|null):Promise<number>{
-      const response=await request(key,json===null?'DELETE':'PUT',json===null
+      const response=await request(recordPath(key),json===null?'DELETE':'PUT',json===null
         ?{baseRevision:revision}
         :{baseRevision:revision,value:serializeProgress(key,json)});
       if(response.status===409)throw new SyncConflict();
