@@ -59,15 +59,21 @@ jobs:
         run: |
           gcloud run deploy "$SERVICE" --quiet \
             --project="$PROJECT_ID" --region="$REGION" --source=server \
-            --service-account="$RUNTIME_SA" --allow-unauthenticated \
+            --service-account="$RUNTIME_SA" --allow-unauthenticated --ingress=all --default-url \
             --min-instances=0 --max-instances=2 --memory=512Mi \
             --update-env-vars="FIREBASE_PROJECT_ID=$PROJECT_ID"
           service_url="$(gcloud run services describe "$SERVICE" \
             --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')"
-          curl --fail --silent --show-error --retry 4 "$service_url/healthz" | jq -e '.ok == true'
+          echo "Checking $service_url/healthz"
+          health="$(curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --retry-delay 3 --max-time 15 "$service_url/healthz")"
+          jq -e '.ok == true' <<< "$health"
           status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
             --header 'Origin: https://speakeasy.davidlwatsonjr.com' "$service_url/v1/progress/profile")"
-          test "$status" = 401
+          if [[ "$status" != 401 ]]; then
+            echo "::error::Expected HTTP 401 from the progress endpoint, got $status."
+            exit 1
+          fi
           echo "Cloud Run URL: $service_url" >> "$GITHUB_STEP_SUMMARY"
           if [[ "${WEB_API_URL%/}" != "$service_url" ]]; then
             echo "::notice::Confirm SPEAKEASY_API_URL points to the deployed service before testing browser sync."
