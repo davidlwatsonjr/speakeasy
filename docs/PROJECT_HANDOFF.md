@@ -26,6 +26,15 @@ SpeakEasy is an offline-first static React/TypeScript Vite PWA, published to Git
 
 Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy:morse-timing:v1`. Generic app preferences/progress use existing keys and are not migrated. The Progress dialog's delete operation clears the new training data as well.
 
+## Current sync pilot — December 15, 2026
+
+The production pilot reached Google sign-in and the cloud progress lookup. The latest source batches the five progress records into one authenticated `GET /v1/progress` request and schedules a sync every two seconds for an active, online account, matching NextHarbor’s interval. The backend uses Firestore `getAll` for the five documents. In-flight syncs do not overlap. Verify the matching Cloud Run and Pages releases and test two-device progress with the Account dialog closed. Email magic-link delivery, same-account linking and mobile/PWA callbacks remain separate acceptance checks.
+
+- Polling change: [5479fd8](https://github.com/davidlwatsonjr/speakeasy/commit/5479fd84b6f0bdf5a14278e6e3a2cfc1b6dce1d1)
+- Batch API change: [b9584d4](https://github.com/davidlwatsonjr/speakeasy/commit/b9584d4bd3bc0297cb8d294fa527ce9a4c86bcba)
+
+The December 12 entries below record the original dormant release.
+
 ## Last VERIFIED release
 
 - **Latest verified application SHA:** `880db62db03ad8208a5b599dcb421f7bf3f3dc54` (main on 2026-12-12, **dormant auth code**, no live cloud services).
@@ -67,7 +76,7 @@ Koch progress uses `speakeasy:morse-training:v1`; timing settings use `speakeasy
 
 ## Planned, not yet implemented
 
-All outstanding work is prioritized in [ROADMAP.md](ROADMAP.md); no separate per-feature ranked backlog should override it. The next release target is optional-auth/cross-device sync with Google first and email magic links second. Morse meaningful phrase-copy, retention and sending remain queued based on that shared roadmap.
+All outstanding work is prioritized in [ROADMAP.md](ROADMAP.md); no separate per-feature ranked backlog should override it. The next checkpoint is Phase 4 two-device sync verification, followed by Phase 5 email magic-link acceptance. Morse meaningful phrase-copy, retention and sending remain queued based on that shared roadmap.
 
 Do not claim the pending work has shipped. Commercial/monetization planning is private and must not be placed in the public repo.
 
