@@ -23,7 +23,7 @@ jobs:
     env:
       PROJECT_ID: davidlwatsonjr-speakeasy
       REGION: us-east1
-      SERVICE: speakeasy-sync
+      SERVICE: speakeasy-api
       WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       RUNTIME_SA: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}

@@ -1,4 +1,4 @@
-# SpeakEasy sync API (not deployed)
+# SpeakEasy API (not deployed)
 
 Independent Cloud Run/Firestore API for SpeakEasy learning progress. **No live backend has been provisioned or connected by this repo change.** Read [authentication implementation and setup](../docs/AUTH_IMPLEMENTATION.md) before deploying.
 

@@ -1,5 +1,5 @@
 {
-  "name": "speakeasy-sync-api",
+  "name": "speakeasy-api",
   "private": true,
   "type": "module",
   "engines": {"node": ">=22"},

@@ -45,9 +45,9 @@ Example manual deployment (illustrative; confirm account names and permissions f
 
 ```bash
 # From the SpeakEasy repository root, after setting SPEAKEASY_PROJECT_ID to the dedicated project:
-gcloud run deploy speakeasy-sync --source ./server \
+gcloud run deploy speakeasy-api --source ./server \
   --project "$SPEAKEASY_PROJECT_ID" --region us-east1 \
-  --service-account speakeasy-sync-runtime@$SPEAKEASY_PROJECT_ID.iam.gserviceaccount.com \
+  --service-account speakeasy-api-runtime@$SPEAKEASY_PROJECT_ID.iam.gserviceaccount.com \
   --set-env-vars FIREBASE_PROJECT_ID=$SPEAKEASY_PROJECT_ID \
   --min-instances 0 --max-instances 2 --memory 512Mi \
   --allow-unauthenticated
