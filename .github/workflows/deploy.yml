@@ -24,10 +24,10 @@ jobs:
       - run: npm run lint:a11y
       - run: npm run build
         env:
-          VITE_SPEAKEASY_FIREBASE_API_KEY: ${{ vars.SPEAKEASY_FIREBASE_API_KEY }}
-          VITE_SPEAKEASY_FIREBASE_AUTH_DOMAIN: ${{ vars.SPEAKEASY_FIREBASE_AUTH_DOMAIN }}
-          VITE_SPEAKEASY_FIREBASE_APP_ID: ${{ vars.SPEAKEASY_FIREBASE_APP_ID }}
-          VITE_SPEAKEASY_API_URL: ${{ vars.SPEAKEASY_API_URL }}
+          VITE_SPEAKEASY_FIREBASE_API_KEY: "AIzaSyAPcz95H4fva3D22CfigSLVBm8kO0OidIo"
+          VITE_SPEAKEASY_FIREBASE_AUTH_DOMAIN: "davidlwatsonjr-speakeasy.firebaseapp.com"
+          VITE_SPEAKEASY_FIREBASE_APP_ID: "1:927442014876:web:6a364c37a18cbf94571359"
+          VITE_SPEAKEASY_API_URL: "https://speakeasy-api-927442014876.us-east1.run.app"
           VITE_SPEAKEASY_MAGIC_LINKS: ${{ vars.SPEAKEASY_MAGIC_LINKS_ENABLED }}
       - run: npx playwright install --with-deps chromium
       - run: npm run test:a11y
