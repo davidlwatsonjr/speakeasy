@@ -71,7 +71,11 @@ function cacheFor(name) {
   return {
     async addAll(paths) {
       for (const path of paths) assert.ok(available.has(getKey(path)), `Failed to install uncached ${path}`);
-      for (const path of paths) entries.set(getKey(path), reply(path));
+      for (const request of paths) {
+        assert.equal(request.cache, 'reload', 'Precache requests must bypass the HTTP cache');
+        const path = getKey(request);
+        entries.set(path, reply(path));
+      }
     },
     async put(request, response) { entries.set(getKey(request), response); },
     async match(request) { return entries.get(getKey(request)); },
