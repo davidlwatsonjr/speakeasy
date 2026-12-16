@@ -99,7 +99,7 @@ class FakeResponse {
   static error() { return new FakeResponse('', {status: 503}); }
   clone() { return new FakeResponse(this.body, {status:this.status}); }
 }
-vm.runInNewContext(sw, {self, caches:cachesMock, fetch:fetchMock, URL, Response:FakeResponse});
+vm.runInNewContext(sw, {self, caches:cachesMock, fetch:fetchMock, URL, Request, Response:FakeResponse});
 for (const name of ['install','activate','fetch']) assert.ok(listeners.has(name), `Missing SW ${name} listener`);
 async function lifecycle(name) {
   const pending = [];
