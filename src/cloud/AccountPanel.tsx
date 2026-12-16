@@ -71,7 +71,7 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
   useEffect(()=>{
     if(!user||!active||hasLink)return;
     void syncNow();
-    const interval=window.setInterval(()=>{if(navigator.onLine)void syncNow()},5000);
+    const interval=window.setInterval(()=>{if(navigator.onLine)void syncNow()},2000);
     const refresh=()=>void syncNow();
     window.addEventListener('online',refresh);
     document.addEventListener('visibilitychange',refresh);
