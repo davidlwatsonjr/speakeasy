@@ -11,7 +11,9 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME);
     // If even one required file is missing, installation fails and the previous
     // working service worker remains in control instead of leaving a partial app.
-    await cache.addAll(PRECACHE_URLS);
+    // Fetch this revision's HTML and assets past the browser HTTP cache.
+    const requests = PRECACHE_URLS.map(path => new Request(new URL(path, self.location.origin), {cache: 'reload'}));
+    await cache.addAll(requests);
     await self.skipWaiting();
   })());
 });
