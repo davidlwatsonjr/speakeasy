@@ -20,8 +20,6 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
   const [hasLink,setHasLink]=useState(emailLinkPending);
   const [active,setActive]=useState(false);
   const [syncState,setSyncState]=useState<'synced'|'offline'|'conflict'|'idle'>('idle');
-  const [lastSync,setLastSync]=useState('');
-  const [syncing,setSyncing]=useState(false);
   const [lookupFailed,setLookupFailed]=useState(false);
   const [lookupAttempt,retryLookup]=useState(0);
   const [hasRemote,setHasRemote]=useState<boolean|null>(null);
@@ -56,17 +54,15 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
   },[user,active,account,hasRemote,hasLink,remoteData,lookupAttempt]);
   const syncNow=useCallback(async()=>{
     if(!user||!account||!activatedAccount(user.uid)||syncBusy.current)return;
-    syncBusy.current=true;setSyncing(true);
+    syncBusy.current=true;
     try{
       const status=await syncAccount(user.uid,account);
       setSyncState(status.status);
-      setNotice(status.message);
-      if(status.lastSync)setLastSync(status.lastSync);
       if(status.message.startsWith('Newer cloud progress downloaded'))window.location.reload();
     }catch(e){
       const result=syncErrorMessage(e);
-      setSyncState(result.status);setNotice(result.message);
-    }finally{syncBusy.current=false;setSyncing(false);}
+      setSyncState(result.status);
+    }finally{syncBusy.current=false;}
   },[user,account]);
   useEffect(()=>{
     if(!user||!active||hasLink)return;
@@ -163,18 +159,11 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
     </>}
     {authLoaded&&user&&!hasLink&&<>
       <p><strong>Signed in</strong>{user.email?' · '+user.email:''}</p>
-      {active?<div className="account-sync-state" role="status">
-        <strong>{syncing?'Syncing progress…':syncState==='conflict'?'Sync conflict':syncState==='offline'?'Saving locally':
-          syncState==='synced'?'Cloud sync connected':'Checking sync…'}</strong>
-        {lastSync&&<small>Last synced: {new Date(lastSync).toLocaleString()}</small>}
-        <button type="button" className="secondary-action" disabled={busy||syncing}
-          onClick={()=>void syncNow()}>{syncing?'Syncing…':'Sync now'}</button>
-        {syncState==='conflict'&&<div className="account-conflict-actions">
-          <p>Both copies have changes. Choose which version to retain.</p>
-          <button disabled={busy} onClick={()=>void resolveConflict('local')}>Keep this device</button>
-          <button disabled={busy} onClick={()=>void resolveConflict('cloud')}>Keep cloud copy</button>
-        </div>}
-      </div>:<div className="account-choose">
+      {active?(syncState==='conflict'&&<div className="account-conflict-actions">
+        <p role="status">Sync conflict. Both copies have changes. Choose which version to retain.</p>
+        <button disabled={busy} onClick={()=>void resolveConflict('local')}>Keep this device</button>
+        <button disabled={busy} onClick={()=>void resolveConflict('cloud')}>Keep cloud copy</button>
+      </div>):<div className="account-choose">
         <strong>Choose which learning progress to use</strong>
         {lookupFailed?<>
           <p role="alert">Cloud unavailable. Guest progress is still on this device.</p>
