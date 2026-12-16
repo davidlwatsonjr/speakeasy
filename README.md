@@ -11,7 +11,7 @@
 - **Study:** Flip cards, reverse front/back, save favorites, self-rate, track mastery.
 - **Test:** Letters or words; symbol-to-text and text-to-symbol; 10 questions, 60-second sprint, or 3-minute session. Words read from symbols are typed; reverse questions offer four choices. Results include accuracy, mean response time, correct answers/minute, and correct characters/minute.
 - **Type:** Encode-only text conversion to ASL fingerspelling, visual Braille and Morse representations; selecting Type focuses/selects the input. Morse audio is optional in Settings, and dedicated Morse listening exercises generate tones offline.
-- Saved progress, favorites, audio preference, and last 50 test sessions remain in localStorage, with a compatible local progress key. No account or data collection.
+- Saved progress, favorites, audio preference, and last 50 test sessions remain in localStorage, with a compatible local progress key. Guest practice works without an account. Activated accounts can sync progress across devices.
 
 ## Notes
 
@@ -49,7 +49,7 @@ SpeakEasy is a static progressive web app. Every feature (Study, Test, Type, loc
 - There is no visible offline-status banner. Open the app online at least once and allow the service worker to cache the application before testing offline.
 - To test, launch the app online and wait for that status, switch to airplane mode, completely close it, reopen from your home screen, and exercise all three modes and J/Z diagrams. Your quiz scores and favorites remain on the device.
 - Progress is in localStorage. Private browsing, clearing site data, or changing devices can erase it. The first visit on a new device still requires a connection; GitHub Pages cannot be visited offline before the app is cached.
-- External links and app updates require internet. The application itself makes no requests to third-party services during use.
+- External links and app updates require internet. Guest practice works offline. Account sign-in and cloud progress sync require a connection.
 
 CI runs unit tests, compiles the app, precaches the complete site, and simulates an offline service-worker launch. A missing file, remote CSS dependency, or offline loading failure fails the production build.
 
@@ -66,7 +66,7 @@ Use root query parameters rather than path-based client routes, so GitHub Pages 
 - `/?course=morse&mode=test&unit=word&direction=decode&length=60` preconfigures a 60-second word test. The learner must press Start.
 - `/?course=braille&mode=type` opens Braille encoding (Type is encode-only).
 
-The URL follows course, mode, and public study card or test configuration. Browser Back/Forward restores course and mode entries; changes within a mode replace the current URL. The app no longer exposes a copy-link control; addresses can still be copied from the browser. Favorites and review filters refer only to each device's own deck, and their current cards are never serialized. Typed messages, audio preferences, quiz attempts, and progress stay local. Unknown or unsupported parameters fall back safely. Installed-app shortcuts open each course where supported. The guide reference charts link directly to individual cards. Query variants retain the homepage canonical for SEO.
+The URL follows course, mode, and public study card or test configuration. Browser Back/Forward restores course and mode entries; changes within a mode replace the current URL. The app no longer exposes a copy-link control; addresses can still be copied from the browser. Favorites and review filters refer only to each device's own deck, and their current cards are never serialized. Typed messages, audio preferences, quiz attempts, and progress are excluded from deep links. Unknown or unsupported parameters fall back safely. Installed-app shortcuts open each course where supported. The guide reference charts link directly to individual cards. Query variants retain the homepage canonical for SEO.
 
 ## Accessibility
 
@@ -110,12 +110,8 @@ When exactly one language is selected in **Study**, **Guided training / Flashcar
 
 **Scope:** Visual Braille training does not teach tactile recognition, and static ASL fingerspelling illustrations are not a full ASL language course. Authentic signer videos, contractions, tactile practice, longer words and production assessment remain on the [unified roadmap](docs/ROADMAP.md). Implementation and tests: [docs/GUIDED_TRAINING.md](docs/GUIDED_TRAINING.md).
 
-## Planned optional accounts and cross-device progress
+## Optional accounts and cross-device progress
 
-**Implementation code added, not enabled in production.** The [unified product roadmap](docs/ROADMAP.md) now prioritizes optional Google sign-in plus synced learning history and then Firebase email magic links so users can continue on another device. Guest/offline learning must remain fully functional without an account. The full [authentication and cloud-sync design](docs/AUTH_SYNC_PLAN.md) covers Arcade reuse, Firebase UID-based identity, independent SpeakEasy cloud records, account linking, local-to-cloud import, revisioned conflicts, offline queues, deletion and quota/security verification. Nothing in this plan activates remote storage or sends existing local progress off-device.
+The production pilot reached Google sign-in and the cloud progress lookup. The latest source batches the five progress records into one authenticated `GET /v1/progress` request and schedules a sync every two seconds for an active, online account, matching NextHarbor’s interval. The backend uses Firestore `getAll` for the five documents. In-flight syncs do not overlap. Verify the matching Cloud Run and Pages releases and test two-device progress with the Account dialog closed. Email magic-link delivery, same-account linking and mobile/PWA callbacks remain separate acceptance checks.
 
-### Authentication implementation (not yet operational)
-
-The optional Account interface and dedicated `server/` Cloud Run sync API are implemented in source behind configuration flags. The backend is **not deployed** and no Firebase web variables are configured. This means the current public site remains guest-only. Google + cloud progress are one deployment gate, and email magic links have a separate rollout flag. `npm run test:api` verifies the API's token/UID boundary and revision conflicts. See [AUTH_IMPLEMENTATION.md](docs/AUTH_IMPLEMENTATION.md) for manual setup and testing, and [server/README.md](server/README.md) for API contract. **Do not enable the UI or magic links without passing end-to-end, security and privacy checks.**
-
-**Source release verification:** [GitHub Actions 48943438769](https://github.com/davidlwatsonjr/speakeasy/actions/runs/48943438769) passed (48 unit tests, 3 API security tests, build, offline and browser accessibility); optional account code remains dormant until explicitly configured and tested. This is **not** confirmation of live cross-device saving.
+See the [project handoff](docs/PROJECT_HANDOFF.md), [authentication setup](docs/AUTH_IMPLEMENTATION.md) and [API contract](server/README.md).
