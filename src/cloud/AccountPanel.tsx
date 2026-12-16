@@ -21,6 +21,9 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
   const [active,setActive]=useState(false);
   const [syncState,setSyncState]=useState<'synced'|'offline'|'conflict'|'idle'>('idle');
   const [lastSync,setLastSync]=useState('');
+  const [syncing,setSyncing]=useState(false);
+  const [lookupFailed,setLookupFailed]=useState(false);
+  const [lookupAttempt,retryLookup]=useState(0);
   const [hasRemote,setHasRemote]=useState<boolean|null>(null);
   const sending=useRef(false);
   const syncBusy=useRef(false);
@@ -35,7 +38,7 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
     }
     setUser(u);setAuthLoaded(true);
     setActive(Boolean(u&&activatedAccount(u.uid)));
-    setHasRemote(null);
+    setHasRemote(null);setLookupFailed(false);
   }),[]);
   useEffect(()=>{if(emailLinkPending())setHasLink(true)},[]);
   const remoteData=useCallback(async()=>{
@@ -47,13 +50,14 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
   useEffect(()=>{
     if(!user||active||hasLink||hasRemote!==null||!account)return;
     let cancelled=false;
+    setLookupFailed(false);
     void remoteData().then(v=>{if(!cancelled)setHasRemote(v)})
-      .catch(()=>{if(!cancelled){setSyncState('offline');setError('Cloud unavailable. Guest progress is still safe.')}});
+      .catch(()=>{if(!cancelled){setSyncState('offline');setLookupFailed(true)}});
     return()=>{cancelled=true};
-  },[user,active,account,hasRemote,hasLink,remoteData]);
+  },[user,active,account,hasRemote,hasLink,remoteData,lookupAttempt]);
   const syncNow=useCallback(async()=>{
     if(!user||!account||!activatedAccount(user.uid)||syncBusy.current)return;
-    syncBusy.current=true;
+    syncBusy.current=true;setSyncing(true);
     try{
       const status=await syncAccount(user.uid,account);
       setSyncState(status.status);
@@ -63,7 +67,7 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
     }catch(e){
       const result=syncErrorMessage(e);
       setSyncState(result.status);setNotice(result.message);
-    }finally{syncBusy.current=false;}
+    }finally{syncBusy.current=false;setSyncing(false);}
   },[user,account]);
   useEffect(()=>{
     if(!user||!active||hasLink)return;
@@ -161,11 +165,11 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
     {authLoaded&&user&&!hasLink&&<>
       <p><strong>Signed in</strong>{user.email?' · '+user.email:''}</p>
       {active?<div className="account-sync-state" role="status">
-        <strong>{syncState==='conflict'?'Sync conflict':syncState==='offline'?'Saving locally':
+        <strong>{syncing?'Syncing progress…':syncState==='conflict'?'Sync conflict':syncState==='offline'?'Saving locally':
           syncState==='synced'?'Cloud sync connected':'Checking sync…'}</strong>
         {lastSync&&<small>Last synced: {new Date(lastSync).toLocaleString()}</small>}
-        <button type="button" className="secondary-action" disabled={busy}
-          onClick={()=>void syncNow()}>Sync now</button>
+        <button type="button" className="secondary-action" disabled={busy||syncing}
+          onClick={()=>void syncNow()}>{syncing?'Syncing…':'Sync now'}</button>
         {syncState==='conflict'&&<div className="account-conflict-actions">
           <p>Both copies have changes. Choose which version to retain.</p>
           <button disabled={busy} onClick={()=>void resolveConflict('local')}>Keep this device</button>
@@ -173,7 +177,11 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
         </div>}
       </div>:<div className="account-choose">
         <strong>Choose which learning progress to use</strong>
-        {hasRemote===null?<p>Checking account data…</p>:<>
+        {lookupFailed?<>
+          <p role="alert">Cloud unavailable. Guest progress is still on this device.</p>
+          <button type="button" className="secondary-action" disabled={busy}
+            onClick={()=>retryLookup(attempt=>attempt+1)}>Retry cloud connection</button>
+        </>:hasRemote===null?<p role="status">Checking account data…</p>:<>
           <p>{hasRemote?'This account already has saved progress.':'No cloud progress found for this account.'}</p>
           <button className="primary-action" disabled={busy} onClick={()=>void activate('download')}>
             {hasRemote?'Continue with cloud progress':'Start with empty cloud progress'}
