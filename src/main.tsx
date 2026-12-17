@@ -2,7 +2,7 @@ import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/outfit/wght.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, UserRound, UserRoundCheck, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, UserRound, Volume2, X } from 'lucide-react';
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
 import { CustomSelect } from './components/CustomSelect';
 import { MorseTraining } from './morse/MorseTraining';
@@ -458,7 +458,12 @@ function App() {
           {photoUrl && photoUrl !== failedPhotoUrl ? (
             <img src={photoUrl} alt="" width={28} height={28} referrerPolicy="no-referrer"
               style={{ borderRadius: '50%', objectFit: 'cover' }} onError={() => setFailedPhotoUrl(photoUrl)} />
-          ) : accountUser ? <UserRoundCheck size={20} aria-hidden="true" /> : <UserRound size={20} aria-hidden="true" />}
+          ) : accountUser ? <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="7" r="5" fill="currentColor" />
+              <path d="M2 22v-2a8 8 0 0 1 13-6.2l-2.5 2.5 4 4-.8.7H2Z" fill="currentColor" />
+              <path d="m16 18 2 2 4-4" fill="none" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="round" strokeLinejoin="round" />
+            </svg> : <UserRound size={20} aria-hidden="true" />}
         </button>}
         <button ref={progressTrigger} className="icon-button" onClick={openProgress}
           aria-label="Progress" aria-haspopup="dialog" title="Progress"><Trophy size={20}/></button>
