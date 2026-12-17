@@ -10,7 +10,7 @@ import {
 } from './sync';
 import './account.css';
 
-export function AccountPanel({onClose}:{onClose:()=>void}){
+export function AccountPanel({onClose,onUserChange}:{onClose:()=>void;onUserChange?:(user:User|null)=>void}){
   const [user,setUser]=useState<User|null>(null);
   const [authLoaded,setAuthLoaded]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -27,6 +27,7 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
   const syncBusy=useRef(false);
   const account=useMemo(()=>user&&cloudUrl?cloudApi(cloudUrl,()=>user.getIdToken()):null,[user]);
   useEffect(()=>subscribeAuth(u=>{
+    onUserChange?.(u);
     // Firebase may revoke/expire a persisted session. Account data must never
     // remain in the public guest namespace after the identity disappears.
     if(!u&&localStorage.getItem(ACTIVE_ACCOUNT_KEY)){
@@ -37,7 +38,7 @@ export function AccountPanel({onClose}:{onClose:()=>void}){
     setUser(u);setAuthLoaded(true);
     setActive(Boolean(u&&activatedAccount(u.uid)));
     setHasRemote(null);setLookupFailed(false);
-  }),[]);
+  }),[onUserChange]);
   useEffect(()=>{if(emailLinkPending())setHasLink(true)},[]);
   const remoteData=useCallback(async()=>{
     if(!account)return null;
