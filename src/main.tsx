@@ -2,12 +2,12 @@ import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/outfit/wght.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, UserRound, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, UserRound, UserRoundCheck, Volume2, X } from 'lucide-react';
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
 import { CustomSelect } from './components/CustomSelect';
 import { MorseTraining } from './morse/MorseTraining';
 import { AccountPanel } from './cloud/AccountPanel';
-import { cloudEnabled } from './cloud/auth';
+import { cloudEnabled, type User } from './cloud/auth';
 import { ACTIVE_ACCOUNT_KEY,restoreGuest } from './cloud/sync';
 import { GuidedTraining } from './guided/GuidedTraining';
 import { guidedStorageKey,readGuided } from './guided/progress';
@@ -112,6 +112,11 @@ function App() {
   const typeRef=useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [accountUser, setAccountUser] = useState<User | null>(null);
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+  const googleProfile = accountUser?.providerData.find(provider => provider.providerId === 'google.com');
+  const photoUrl = googleProfile ? googleProfile.photoURL || accountUser?.photoURL : null;
+  const accountLabel = accountUser ? 'Profile (signed in)' : 'Account (sign in)';
   const [accountOpen,setAccountOpen]=useState(()=>cloudEnabled&&new URLSearchParams(window.location.search).has('oobCode'));
   const [morseGuided, setMorseGuided] = useState(true);
   const [otherGuided, setOtherGuided] = useState(true);
@@ -449,7 +454,12 @@ function App() {
       <div className="identity"><img src="/icons/icon-192.png" alt=""/><strong>Speak<em>Easy</em></strong></div>
       <div className="header-actions">
         {cloudEnabled&&<button ref={accountTrigger} className="icon-button" onClick={openAccount}
-          aria-label="Account" aria-haspopup="dialog" title="Account"><UserRound size={20}/></button>}
+          aria-label={accountLabel} aria-haspopup="dialog" title={accountLabel}>
+          {photoUrl && photoUrl !== failedPhotoUrl ? (
+            <img src={photoUrl} alt="" width={28} height={28} referrerPolicy="no-referrer"
+              style={{ borderRadius: '50%', objectFit: 'cover' }} onError={() => setFailedPhotoUrl(photoUrl)} />
+          ) : accountUser ? <UserRoundCheck size={20} aria-hidden="true" /> : <UserRound size={20} aria-hidden="true" />}
+        </button>}
         <button ref={progressTrigger} className="icon-button" onClick={openProgress}
           aria-label="Progress" aria-haspopup="dialog" title="Progress"><Trophy size={20}/></button>
         <button ref={settingsTrigger} className="icon-button" onClick={openSettings}
@@ -750,7 +760,7 @@ function App() {
         <h2 id="account-title">Account and sync</h2>
         <button className="icon-button" onClick={()=>setAccountOpen(false)} aria-label="Close account"><X size={18}/></button>
       </div>
-      <AccountPanel onClose={()=>setAccountOpen(false)}/>
+      <AccountPanel onClose={()=>setAccountOpen(false)} onUserChange={setAccountUser}/>
     </dialog>}
   </div>;
 }
