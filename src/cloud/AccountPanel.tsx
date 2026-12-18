@@ -147,12 +147,18 @@ export function AccountPanel({onClose,onUserChange}:{onClose:()=>void;onUserChan
     </form>}
     {authLoaded&&!user&&!hasLink&&<>
       <p>Keep learning without an account, or sign in to continue on another device.</p>
-      <button className="primary-action" disabled={busy} onClick={()=>void perform(async()=>{await loginGoogle()})}>
+      <button type="button" className="primary-action" disabled={busy} onClick={()=>void perform(async()=>{await loginGoogle()})}>
         Sign in with Google
       </button>
       {magicLinkEnabled&&<form onSubmit={e=>{e.preventDefault();void sendLink();}}>
         <label htmlFor="account-email">Email address</label>
         <input id="account-email" type="email" autoComplete="email" required value={email}
+          onKeyDown={event => {
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!busy) event.currentTarget.form?.requestSubmit();
+        }}
           onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/>
         <button className="secondary-action" disabled={busy} type="submit">Email me a sign-in link</button>
       </form>}
