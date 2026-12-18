@@ -12,6 +12,7 @@ function walk(root, relative = '') {
     });
 }
 const root = 'dist';
+const release = JSON.parse(readFileSync(join(root, 'version.json'), 'utf8'));
 const files = walk(root).filter(path => path !== 'sw.js' && path !== 'CNAME' && !path.startsWith('.')).sort();
 if (!files.includes('index.html') || !files.includes('manifest.webmanifest'))
   throw new Error('Offline shell files are missing from dist/');
@@ -26,10 +27,11 @@ for (const path of files) {
 const revision = hash.digest('hex').slice(0, 16);
 const swPath = join(root, 'sw.js');
 let source = readFileSync(swPath, 'utf8');
-if (!source.includes("const CACHE_REVISION = 'DEV';") || !source.includes('const PRECACHE_URLS = [];'))
+if (!source.includes("const CACHE_REVISION = 'DEV';") || !source.includes('const PRECACHE_URLS = [];') || !source.includes('const APP_RELEASE = null;'))
   throw new Error('Service worker offline placeholders not found');
 source = source
   .replace("const CACHE_REVISION = 'DEV';", `const CACHE_REVISION = '${revision}';`)
+  .replace('const APP_RELEASE = null;', `const APP_RELEASE = ${JSON.stringify(release)};`)
   .replace('const PRECACHE_URLS = [];', `const PRECACHE_URLS = ${JSON.stringify(urls)};`);
 writeFileSync(swPath, source);
 console.log(`Offline bundle: ${files.length} files, build ${revision}`);

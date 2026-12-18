@@ -115,3 +115,7 @@ When exactly one language is selected in **Study**, **Guided training / Flashcar
 The production pilot reached Google sign-in and the cloud progress lookup. The latest source batches the five progress records into one authenticated `GET /v1/progress` request and schedules a sync every two seconds for an active, online account, matching NextHarbor’s interval. The backend uses Firestore `getAll` for the five documents. In-flight syncs do not overlap. Verify the matching Cloud Run and Pages releases and test two-device progress with the Account dialog closed. Email magic-link delivery, same-account linking and mobile/PWA callbacks remain separate acceptance checks.
 
 See the [project handoff](docs/PROJECT_HANDOFF.md), [authentication setup](docs/AUTH_IMPLEMENTATION.md) and [API contract](server/README.md).
+
+## Release identity and updates
+
+The footer shows the semantic app version from package.json and the running build identifier (short Git commit SHA in CI). The published `version.json` identifies the latest build; compare it with the footer to check for a stale tab. Foreground tabs check for updates every minute and on focus/reconnect. A nonmodal notice offers Update now or Later; updates never reload automatically. Existing offline data is retained. Run `npm run test:release` against a fresh production build to verify the real service-worker update flow. See [AGENTS.md](AGENTS.md) for release policy.

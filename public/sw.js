@@ -2,6 +2,7 @@
    These two declarations are replaced with the build's complete local file list. */
 const CACHE_REVISION = 'DEV';
 const PRECACHE_URLS = [];
+const APP_RELEASE = null;
 const CACHE_PREFIX = 'speakeasy-offline-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_REVISION;
 const FALLBACK_PAGE = '/index.html';
@@ -28,9 +29,14 @@ self.addEventListener('activate', event => {
   })());
 });
 
+self.addEventListener('message', event => {
+  if (event.data?.type === 'APP_RELEASE') event.ports[0]?.postMessage(APP_RELEASE);
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (new URL(request.url).pathname === '/version.json') return;
 
   if (request.mode === 'navigate') {
     // Each published HTML page has its own cache entry. Never overwrite the

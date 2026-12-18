@@ -1,3 +1,4 @@
+import { ReleaseVersion, UpdateNotice } from './Release';
 import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/outfit/wght.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -213,7 +214,7 @@ function App() {
     return () => window.removeEventListener('popstate', restoreLink);
   }, []);
   useEffect(()=>{
-    if(import.meta.env.PROD && 'serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js').catch(console.warn);
+    if(import.meta.env.PROD && 'serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(console.warn);
   },[]);
   useEffect(()=>{
     if(mode!=='type')return;
@@ -661,9 +662,10 @@ function App() {
       </div>
     </main>
     <footer className="app-footer">
-      <span>SpeakEasy</span>
+      <span>SpeakEasy · <ReleaseVersion /></span>
       <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a>
     </footer>
+    <UpdateNotice />
     <dialog ref={dialogRef} className="modal settings-dialog" aria-labelledby="settings-title"
       onCancel={e=>{e.preventDefault();setSettings(false);}}>
       <div className="modal-top">
