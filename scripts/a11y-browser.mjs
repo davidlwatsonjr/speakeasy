@@ -58,6 +58,20 @@ try {
     assert.match(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')||''),/Question 2/);
   }
 
+  // Revealing a shuffled multilingual card must keep the same character.
+  await page.goto(ORIGIN+'/?courses=asl,braille,morse&mode=study');
+  await page.getByRole('button',{name:'Settings'}).click();
+  await page.getByRole('tab',{name:'Study'}).click();
+  await page.getByLabel('Reverse flashcards').uncheck();
+  await page.evaluate(() => { Math.random = () => 0; });
+  await page.getByLabel('Shuffle flashcards').check();
+  await page.getByRole('button',{name:'Close'}).click();
+  const expectedCard = new URL(page.url()).searchParams.get('card');
+  assert.match(expectedCard,/^[A-Z]$/);
+  await page.evaluate(() => { Math.random = () => 0.9999; });
+  await page.getByRole('button',{name:'Reveal',exact:true}).click();
+  assert.equal(await page.locator('.study-card .large-character').textContent(),expectedCard);
+
   // Braille and ASL guided sessions are offline-only and independent of flashcard progress.
   for(const course of ['braille','asl']){
     await page.goto(ORIGIN+'/?course='+course+'&mode=study');
