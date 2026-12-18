@@ -140,7 +140,7 @@ function App() {
   const saveCompleted = useRef(false);
   const selectedCourses=prefs.selectedCourses;
   const course=courseById[selectedCourses[0]];
-  const cards=selectedCourses.length===1?course.cards:course.cards.filter(c=>c.group==='letters');
+  const lettersOnly = selectedCourses.length > 1;
   const active = questions[questionIndex];
   const totalMastered=selectedCourses.reduce((n,id)=>n+courseById[id].cards.filter(c=>c.group==='letters'&&prefs.progress[c.id]?.mastered).length,0);
   const totalCards=selectedCourses.length*26;
@@ -148,13 +148,14 @@ function App() {
   const otherTrainingVisible=mode==='study'&&selectedCourses.length===1&&(course.id==='asl'||course.id==='braille');
   const guidedVisible=(morseTrainingVisible&&morseGuided)||(otherTrainingVisible&&otherGuided);
   const deck = useMemo(() => {
-    const subset = cards.filter(card => {
+    const subset = course.cards.filter(card => {
+      if (lettersOnly && card.group !== 'letters') return false;
       if (filter === 'starred') return prefs.starred.includes(card.id);
       if (filter === 'review') return (prefs.progress[card.id]?.seen ?? 0) > 0 && !prefs.progress[card.id]?.mastered;
       return filter === 'all' || card.group === filter;
     });
     return randomDeck ? shuffle(subset) : subset;
-  }, [cards, filter, prefs.starred, filter === 'review' ? prefs.progress : null, randomDeck]);
+  }, [course, lettersOnly, filter, prefs.starred, filter === 'review' ? prefs.progress : null, randomDeck]);
   const current = deck.length ? deck[((deckIndex % deck.length) + deck.length) % deck.length] : undefined;
   const pastSessions = prefs.sessions.filter(s => s.course === course.id);
   const latest = pastSessions[pastSessions.length - 1];
