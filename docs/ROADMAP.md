@@ -45,3 +45,5 @@ Per learner and per system: lesson completion rate, first-try symbol/word accura
 - American Printing House for the Blind — [Braille Brain](https://www.aph.org/blog/introducing-braille-brain/) (programmed progression through UEB uncontracted and contracted).
 - Perkins School for the Blind — [GoTap Braille](https://www.perkins.org/resource/gotap-braille-ipad-app-framework-teaching-braille/) (tactile discrimination, cells/words, auditory feedback).
 - American Printing House — [Braille Bridge](https://www.aph.org/product/braille-bridge/) (meaningful real-world contracted and uncontracted reading).
+
+- Visual regression evidence: reuse Chromium and existing accessibility gates for shared dropdowns across phone/tablet/desktop. See README; Fixed 320px Mode menu overflow in 0.2.1. CI comparison and physical-device review complement existing acceptance, not replace it.

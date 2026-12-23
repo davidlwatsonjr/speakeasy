@@ -111,3 +111,5 @@ The shared guided foundation and introductory Braille/ASL courses are complete a
 ## December 18 release process
 
 SpeakEasy 0.2.0 uses package.json and a CI-stamped Git SHA for running footer identity. The network-only version manifest drives a nonmodal Update now/Later notice; no automatic refresh or storage clearing. Build-time service worker identity gates explicit reload. Release browser test covers foreground detection, manual refresh, offline relaunch, local storage preservation and dismissal. See AGENTS.md for test and semantic version policy. Local unit/API, build and offline/release checks passed; confirm the new workflow and production identity before claiming deployment. Existing project priorities remain unchanged.
+
+- Shared visual regression checks added to existing frontend CI; see README for scope and artifact review. The 320px check exposed Mode menu overflow; right-align its menu to the trigger, patch version 0.2.1. No API changes. CI/production verification remains separate.
