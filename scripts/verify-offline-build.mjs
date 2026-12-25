@@ -43,8 +43,9 @@ for (const file of files.filter(path => path.endsWith('.html'))) {
   const page = readFileSync(join(ROOT, file), 'utf8');
   assert.doesNotMatch(page, /<(?:script|img|iframe)\b[^>]*(?:src)=["'](?:https?:)?\/\//i, 'HTML must not load remote assets');
   assert.doesNotMatch(page, /<link\b[^>]*rel=["']stylesheet["'][^>]*href=["'](?:https?:)?\/\//i, 'HTML must not load remote stylesheets');
-  assert.match(page, /<link rel="canonical" href="https:\/\/speakeasy\.davidlwatsonjr\.com\//, 'HTML needs a canonical URL');
-  assert.match(page, /<h1>/, 'Each indexable page needs a pre-rendered heading');
+  if (file === "404.html") assert.match(page, /<meta name="robots" content="noindex">/);
+  else assert.match(page, /<link rel="canonical" href="https:\/\/speakeasy\.davidlwatsonjr\.com\//, 'HTML needs a canonical URL');
+  assert.match(page, /<h1(?:\s[^>]*)?>/, 'Each indexable page needs a pre-rendered heading');
 }
 for (const id of ['asl','braille','morse']) assert.ok(available.has('/learn/' + id + '.html'));
 assert.ok(available.has('/robots.txt') && available.has('/sitemap.xml'));

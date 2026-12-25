@@ -30,6 +30,8 @@ npm run dev
 
 GitHub Actions uses Node.js 24 to run tests, build a production Vite bundle, inject the app assets into the service-worker precache and publish `dist/` to GitHub Pages.
 
+Unknown paths use the branded static `public/404.html` with an HTTP 404 status, a home link and no search indexing. Release tests exercise nested missing URLs without JavaScript and check keyboard access and accessibility.
+
 Custom domain: `speakeasy.davidlwatsonjr.com` (`public/CNAME`). Select GitHub Actions as Pages source; add the DNS CNAME pointing to `davidlwatsonjr.github.io`.
 
 The PWA manifest and app icons are in `public/`; all assets required to study (including local ASL alphabet illustrations) are hosted in the repository and cached for offline use after first successful load.
