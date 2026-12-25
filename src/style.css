@@ -125,9 +125,7 @@
 @media(max-height:550px){.app-header{display:flex}.primary-controls{min-height:44px}.stage{overflow:visible}.recall-symbol .combined-row{min-height:75px}}
 
 /* Compact footer and viewport-bounded, internally scrolling native dialogs. */
-.app-footer{display:flex!important;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;min-height:30px!important;padding:2px 5px;color:#bfd6e6;font-size:.75rem}
-.footer-links{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 12px}
-.footer-links a{display:inline-flex;align-items:center;min-height:24px}
+.app-footer{flex:0 0 auto;min-height:30px!important;padding:2px 5px;color:#bfd6e6;font-size:.75rem}
 .app-footer a{color:#9af3e7;text-underline-offset:3px;font-weight:700}
 .app-footer a:focus-visible{outline:3px solid #a5fff0;outline-offset:2px}
 .header-actions{display:flex;align-items:center;gap:7px}
@@ -187,3 +185,26 @@
 .morse-study-switch button:focus-visible{outline:3px solid #a4ffed}
 .enhanced-contrast .morse-study-switch{background:#000;border-color:#fff}
 .enhanced-contrast .morse-study-switch button.active{background:#000;outline:2px solid #fff}
+
+/* Portfolio app footer: product identity and legal link, then the author signature. */
+.portfolio-footer {
+  display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content) minmax(0, 1fr);
+  align-items: center; gap: 2px 12px; min-width: 0;
+  font-size: .75rem; font-weight: 400; letter-spacing: normal; line-height: 1.4;
+  color: #bfd6e6; text-align: start;
+}
+.portfolio-footer .footer-identity { min-width: 0; overflow-wrap: anywhere; }
+.portfolio-footer .release-version { white-space: normal; }
+.portfolio-footer a {
+  display: inline-flex; align-items: center; min-height: 24px; min-width: 24px;
+  color: #9af3e7; text-decoration: underline; text-underline-offset: 3px;
+  justify-self: start; overflow-wrap: anywhere;
+}
+.portfolio-footer a:last-child { justify-self: end; }
+.portfolio-footer a:focus-visible { outline: 2px solid #a5fff0; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .portfolio-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); text-align: center; }
+  .portfolio-footer .footer-identity { grid-column: 1 / -1; }
+  .portfolio-footer a { justify-self: end; }
+  .portfolio-footer a:last-child { justify-self: start; }
+}
