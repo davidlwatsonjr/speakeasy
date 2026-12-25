@@ -356,6 +356,9 @@ try {
     assert.equal(new URL(page.url()).pathname,'/privacy/');
     assert.ok(await page.getByRole('link',{name:'support@davidlwatsonjr.com'}).isVisible());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Privacy policy horizontal overflow');
+    await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await page.locator('.brand em').textContent(),'Easy','Privacy wordmark must match the app');
+    assert.ok(await page.evaluate(()=>document.fonts.check('700 23px "Outfit Variable"')&&document.fonts.check('400 16px "DM Sans Variable"')),'Privacy fonts unavailable');
     await audit('privacy/'+width);
   }
   if(issues.length){console.error(JSON.stringify(issues,null,2));throw new Error(issues.length+' accessibility violations found');}

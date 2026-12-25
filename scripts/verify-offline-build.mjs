@@ -146,6 +146,9 @@ for (const id of ['asl','braille','morse']) {
   assert.equal((await offlineGet(page, 'navigate')).path, page, 'Guide must not resolve to the app shell');
 }
 assert.ok(available.has('/privacy/index.html'), 'Privacy policy must be precached');
+assert.ok(available.has('/privacy/fonts.css'), 'Privacy policy must use the local app fonts');
+const privacyFonts = readFileSync(join(ROOT, 'privacy/fonts.css'), 'utf8');
+for (const match of privacyFonts.matchAll(/url\("([^"]+)"\)/g)) assert.ok(available.has(match[1]), 'Privacy font not precached: ' + match[1]);
 assert.equal((await offlineGet('/privacy/', 'navigate')).path, '/privacy/index.html');
 assert.equal((await offlineGet('/privacy/index.html', 'navigate')).path, '/privacy/index.html');
 await offlineGet('/manifest.webmanifest', 'same-origin');
