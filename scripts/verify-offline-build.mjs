@@ -145,6 +145,9 @@ for (const id of ['asl','braille','morse']) {
   const page = '/learn/' + id + '.html';
   assert.equal((await offlineGet(page, 'navigate')).path, page, 'Guide must not resolve to the app shell');
 }
+assert.ok(available.has('/privacy/index.html'), 'Privacy policy must be precached');
+assert.equal((await offlineGet('/privacy/', 'navigate')).path, '/privacy/index.html');
+assert.equal((await offlineGet('/privacy/index.html', 'navigate')).path, '/privacy/index.html');
 await offlineGet('/manifest.webmanifest', 'same-origin');
 await offlineGet('/icons/icon-192.png', 'same-origin');
 await offlineGet('/icons/maskable-512.png', 'same-origin');

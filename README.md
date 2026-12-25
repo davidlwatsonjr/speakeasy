@@ -110,6 +110,10 @@ When exactly one language is selected in **Study**, **Guided training / Flashcar
 
 **Scope:** Visual Braille training does not teach tactile recognition, and static ASL fingerspelling illustrations are not a full ASL language course. Authentic signer videos, contractions, tactile practice, longer words and production assessment remain on the [unified roadmap](docs/ROADMAP.md). Implementation and tests: [docs/GUIDED_TRAINING.md](docs/GUIDED_TRAINING.md).
 
+## Privacy
+
+The public [Privacy Policy](https://speakeasy.davidlwatsonjr.com/privacy/) explains guest storage, optional accounts, progress sync, data retention and request-based export/deletion. It is accessible without signing in from the footer and account panel, and available offline after the current app cache installs. Account export/deletion UI and cloud deletion hardening remain on the roadmap.
+
 ## Optional accounts and cross-device progress
 
 The production pilot reached Google sign-in and the cloud progress lookup. The latest source batches the five progress records into one authenticated `GET /v1/progress` request and schedules a sync every two seconds for an active, online account, matching NextHarbor’s interval. The backend uses Firestore `getAll` for the five documents. In-flight syncs do not overlap. Verify the matching Cloud Run and Pages releases and test two-device progress with the Account dialog closed. Email magic-link delivery, same-account linking and mobile/PWA callbacks remain separate acceptance checks.

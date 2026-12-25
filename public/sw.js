@@ -43,7 +43,7 @@ self.addEventListener('fetch', event => {
     // app shell with a guide or a newer build's HTML; the service worker
     // update installs a coherent revision of the entire site.
     const path = new URL(request.url).pathname;
-    const key = path === '/' ? FALLBACK_PAGE : path;
+    const key = path === '/' ? FALLBACK_PAGE : path === '/privacy/' ? '/privacy/index.html' : path;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(key);

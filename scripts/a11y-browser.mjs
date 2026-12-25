@@ -347,6 +347,17 @@ try {
   await audit('multilingual/type-all');
 
   for(const course of ['asl','braille','morse']){await page.goto(ORIGIN+'/learn/'+course+'.html');await audit('guide/'+course);}
+  for(const width of [320,768,1280]){
+    await page.setViewportSize({width,height:844});
+    await page.goto(ORIGIN+'/');
+    const footer=page.getByRole('contentinfo');
+    await footer.getByRole('link',{name:'Privacy Policy'}).click();
+    await page.getByRole('heading',{name:'Privacy Policy',level:1}).waitFor();
+    assert.equal(new URL(page.url()).pathname,'/privacy/');
+    assert.ok(await page.getByRole('link',{name:'support@davidlwatsonjr.com'}).isVisible());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Privacy policy horizontal overflow');
+    await audit('privacy/'+width);
+  }
   if(issues.length){console.error(JSON.stringify(issues,null,2));throw new Error(issues.length+' accessibility violations found');}
   console.log('Accessibility browser checks passed: 9 views, active quizzes, keyboard navigation, settings focus, preferences, 320px reflow and all learning guides.');
 } finally {if(browser)await browser.close();server.kill();}

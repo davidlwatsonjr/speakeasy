@@ -204,6 +204,6 @@ export function AccountPanel({onClose,onUserChange}:{onClose:()=>void;onUserChan
     </>}
     {error&&<p className="account-error" role="alert">{error}</p>}
     {notice&&<p className="account-notice" role="status">{notice}</p>}
-    <p className="account-footnote">Guest learning works offline. Cloud sync uses your account and requires an internet connection.</p>
+    <p className="account-footnote">Guest learning works offline. Cloud sync uses your account and requires an internet connection. <a className="account-privacy" href="/privacy/">Privacy Policy</a></p>
   </div>;
 }

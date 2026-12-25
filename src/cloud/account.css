@@ -9,6 +9,7 @@
 .account-panel button:disabled{opacity:.55;cursor:wait}
 .account-panel .account-quiet{background:none;color:#e3f4fa;border:1px solid #7998ac;border-radius:8px;min-height:44px}
 .account-panel small,.account-footnote{color:#b2cdda;font-size:.76rem}
+.account-panel .account-privacy{color:#9af3e7;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:24px}
 .account-panel .account-error{color:#ffd2c6}.account-panel .account-notice{color:#b2f6db}
 .account-conflict-actions{display:grid;gap:8px}
 .account-conflict-actions button{min-height:44px;background:#1d4355;color:white;border:1px solid #a2cad3;border-radius:7px}

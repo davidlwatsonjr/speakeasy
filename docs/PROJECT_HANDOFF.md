@@ -18,6 +18,10 @@
 - **Morse implementation details:** [docs/MORSE_TRAINING.md](MORSE_TRAINING.md)
 - **Repo overview:** [README.md](../README.md)
 
+## December 24 privacy checkpoint
+
+Public [Privacy Policy](https://speakeasy.davidlwatsonjr.com/privacy/) added, linked from the app footer, account panel and learning guides. It describes existing data practices and request-based access/export/deletion; in-app cloud export/deletion is still planned. The policy is included in offline verification and responsive browser accessibility checks. Confirm the 0.2.2 Pages release and public URL in CI and production; Google Cloud Branding configuration is an owner action.
+
 ## Product and architecture
 
 SpeakEasy is an offline-first static React/TypeScript Vite PWA, published to GitHub Pages. It teaches ASL fingerspelling, visual Braille, and Morse, individually or in combinations. The app has two compact dropdowns (languages and Study/Test/Type), accessible custom selects, flashcards, quizzes, sequential Word Recall, encode-only typing, settings and separate progress dialogs, light/dark-aware layout, offline service worker, local persistence, deep links and a portfolio link in the footer. Preserve existing learning activities, keyboard access, and local progress.

@@ -663,7 +663,10 @@ function App() {
     </main>
     <footer className="app-footer">
       <span>SpeakEasy · <ReleaseVersion /></span>
-      <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a>
+      <nav className="footer-links" aria-label="Site links">
+        <a href="/privacy/">Privacy Policy</a>
+        <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a>
+      </nav>
     </footer>
     <UpdateNotice />
     <dialog ref={dialogRef} className="modal settings-dialog" aria-labelledby="settings-title"
