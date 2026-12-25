@@ -29,10 +29,11 @@ jobs:
       RUNTIME_SA: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
       WEB_API_URL: ${{ vars.SPEAKEASY_API_URL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'
+          package-manager-cache: false
       - run: npm test
         working-directory: server
       - name: Verify deployment configuration
@@ -49,12 +50,12 @@ jobs:
               exit 1
             fi
           done
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v3.1.0
         with:
           project_id: ${{ env.PROJECT_ID }}
           workload_identity_provider: ${{ env.WIF_PROVIDER }}
           service_account: ${{ env.DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@v3.0.1
       - name: Deploy and verify Cloud Run service
         run: |
           gcloud run deploy "$SERVICE" --quiet \

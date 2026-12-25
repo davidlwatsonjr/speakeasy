@@ -28,7 +28,7 @@ npm run dev
 
 ## Deployment
 
-GitHub Actions runs tests, builds a production Vite bundle, injects the app assets into the service-worker precache and publishes `dist/` to GitHub Pages.
+GitHub Actions uses Node.js 24 to run tests, build a production Vite bundle, inject the app assets into the service-worker precache and publish `dist/` to GitHub Pages.
 
 Custom domain: `speakeasy.davidlwatsonjr.com` (`public/CNAME`). Select GitHub Actions as Pages source; add the DNS CNAME pointing to `davidlwatsonjr.github.io`.
 

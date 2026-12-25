@@ -20,10 +20,11 @@ jobs:
       VITE_SPEAKEASY_API_URL: "https://speakeasy-api-927442014876.us-east1.run.app"
       VITE_SPEAKEASY_MAGIC_LINKS: "true"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'
+          package-manager-cache: false
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run test:api
@@ -38,7 +39,7 @@ jobs:
         env:
           VISUAL_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash scripts/visual-baseline.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: visual-evidence
@@ -47,10 +48,11 @@ jobs:
             visual-base/
             visual-diff/
           if-no-files-found: warn
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: dist
+          include-hidden-files: true
   deploy:
     environment:
       name: github-pages
@@ -59,4 +61,4 @@ jobs:
     needs: build
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1
