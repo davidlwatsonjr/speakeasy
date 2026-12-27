@@ -37,7 +37,7 @@ export function ReleaseHistory({ release, pending=false, disabled=false }: {rele
         <h2 id={title}>{pending?'What’s new in v'+release.version:"What's New"}</h2>
         <button type="button" onClick={()=>dialog.current?.close()} autoFocus>Close</button>
       </div>
-      <div className="release-history-scroll">
+      <div className="release-history-scroll" role="region" aria-label="Release notes" tabIndex={0}>
         {entries.length===0?<p>No release notes are available for this build.</p>:entries.map((entry,i)=>
           <section key={entry.version} className="release-history-entry">
             <h3>v{entry.version}{!pending&&i===0&&entry.version===release.version?' · Current version':''}</h3>

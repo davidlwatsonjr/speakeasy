@@ -74,9 +74,15 @@ try {
   await historyButton.click();
   const historyDialog = page.getByRole('dialog',{name:"What's New"});
   await historyDialog.getByRole('heading',{name:'Coming Soon'}).waitFor();
+  await page.setViewportSize({width:320,height:240});
+  const historyScroll = historyDialog.getByRole('region',{name:'Release notes'});
+  await page.keyboard.press('Tab');
+  assert.ok(await historyScroll.evaluate(el=>el===document.activeElement), 'release notes are keyboard focusable');
+  assert.ok(await historyScroll.evaluate(el=>el.scrollHeight>el.clientHeight), 'narrow release history must scroll');
   const historyAudit = await new AxeBuilder({page}).include('.release-history-dialog[open]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(historyAudit.violations.map(v=>v.id), [], 'release history accessibility');
   await page.keyboard.press('Escape');
+  await page.setViewportSize({width:390,height:844});
   await historyDialog.waitFor({state:'hidden'});
   assert.ok(await historyButton.evaluate(el=>el===document.activeElement),'release history restores focus');
   // Portfolio footer: DOM order, policy, signature, touch targets and responsive positions.

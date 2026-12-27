@@ -24,6 +24,7 @@
   color:CanvasText; background:Canvas; font:inherit; cursor:pointer;
 }
 .release-history-scroll {overflow:auto; overscroll-behavior:contain; padding:0 18px 18px; min-height:0}
+.release-history-scroll:focus-visible {outline:2px solid currentColor; outline-offset:-3px}
 .release-history-entry {padding:16px 0; border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}
 .release-history-dialog h3 {font-size:1.05rem; margin:0 0 4px; color:inherit}
 .release-history-dialog h4 {font-size:.95rem; margin:12px 0 4px; color:inherit}
