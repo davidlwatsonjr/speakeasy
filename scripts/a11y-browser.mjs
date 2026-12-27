@@ -7,7 +7,7 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','
 let browser;
 try {
   for(let i=0;i<80;i++){try{if((await fetch(ORIGIN)).ok)break;}catch{}if(i===79)throw new Error('Preview server not ready');await new Promise(r=>setTimeout(r,250));}
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,...(process.env.RELEASE_CHROMIUM_PATH?{executablePath:process.env.RELEASE_CHROMIUM_PATH,args:['--no-sandbox','--no-proxy-server']}:{})});
   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
   const page=await context.newPage();
   const issues=[];

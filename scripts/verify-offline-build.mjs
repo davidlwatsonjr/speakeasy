@@ -29,6 +29,17 @@ assert.equal(manifest.start_url, '/');
 assert.equal(manifest.scope, '/');
 assert.equal(manifest.display, 'standalone');
 for (const icon of manifest.icons) assert.ok(available.has(icon.src), `Missing manifest icon ${icon.src}`);
+assert.deepEqual(manifest.shortcuts.map(s=>s.name),['ASL','Braille','Morse']);
+assert.deepEqual(manifest.shortcuts.map(s=>s.url),['/?course=asl&mode=study','/?course=braille&mode=study','/?course=morse&mode=study']);
+assert.equal(new Set(manifest.shortcuts.map(s=>s.icons[0].src)).size,3,'Shortcut icons must be distinct');
+for(const shortcut of manifest.shortcuts)for(const icon of shortcut.icons){
+  assert.ok(available.has(icon.src),'Missing shortcut icon '+icon.src);
+  const png=readFileSync(join(ROOT,icon.src.slice(1)));
+  assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);
+}
+assert.equal(manifest.share_target.action,'/share');
+assert.equal(manifest.share_target.method,'POST');
+
 for (const letter of 'abcdefghijklmnopqrstuvwxyz') assert.ok(available.has(`/asl/${letter}.svg`), `Missing ASL ${letter}`);
 assert.ok(available.has('/icons/apple-touch-icon.png'));
 assert.ok(available.has('/icons/favicon-48.png'));
@@ -141,7 +152,10 @@ assert.equal((await offlineGet('/?course=braille', 'navigate')).path, '/index.ht
 for (const query of ['?course=asl&mode=study&card=J', '?course=morse&mode=test&unit=word&direction=decode&length=60', '?course=braille&mode=type&direction=decode', '?course=morse&mode=study&card=%2F']) {
   assert.equal((await offlineGet('/' + query, 'navigate')).path, '/index.html');
 }
-for (const shortcut of manifest.shortcuts) assert.equal((await offlineGet(shortcut.url, 'navigate')).path, '/index.html');
+for (const shortcut of manifest.shortcuts) {
+  assert.equal((await offlineGet(shortcut.url, 'navigate')).path, '/index.html');
+  for(const icon of shortcut.icons)await offlineGet(icon.src,'same-origin');
+}
 for (const id of ['asl','braille','morse']) {
   const page = '/learn/' + id + '.html';
   assert.equal((await offlineGet(page, 'navigate')).path, page, 'Guide must not resolve to the app shell');

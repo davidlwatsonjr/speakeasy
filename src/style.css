@@ -208,3 +208,32 @@
   .portfolio-footer a { justify-self: end; }
   .portfolio-footer a:last-child { justify-self: start; }
 }
+
+/* Daily practice uses the existing lesson palette and native dialog. */
+.daily-entry{display:grid;gap:5px;flex:0 0 auto;min-width:0}
+.daily-entry-button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:1px solid #52788c;border-radius:10px;padding:8px 12px;background:#1a3b4d;color:#d9f5f1;font-weight:750;text-align:left}
+.daily-entry-button>span:nth-child(2){flex:1}
+.daily-count,.daily-streak{white-space:nowrap;font-size:.82rem;color:#a5f3e7;font-variant-numeric:tabular-nums}
+.daily-streak{display:inline-flex;align-items:center;gap:4px;color:#f9d188}
+.daily-reminder{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:#cde4f0}
+.daily-overview{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.daily-overview>span{display:inline-flex;align-items:center;gap:4px;color:#f9d188;font-size:.85rem}
+.daily-help{font-size:.82rem;color:#c8dbe8;margin:10px 0;line-height:1.5}
+.daily-review-card{display:grid;gap:10px;justify-items:stretch;text-align:center}
+.daily-language{color:#bcebe6;font-weight:750}
+.daily-symbol{display:grid;place-items:center;min-height:115px;padding:12px;border-radius:12px;background:#10263a;border:1px solid #48657a}
+.daily-symbol .sign-visual img{max-height:145px;max-width:100%}
+.daily-answer{font:750 2rem 'Outfit Variable',sans-serif;margin:0;color:#fff}
+.daily-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.daily-complete{text-align:center;display:grid;justify-items:center;gap:12px;padding-top:20px;color:#d9f5f1}
+.daily-complete h3,.daily-complete p{margin:0}
+.daily-complete .primary-action{width:100%}
+.daily-settings{border-top:1px solid #426276;padding-top:12px}
+.daily-settings h3{margin:0;font-size:1rem}
+.daily-goal-setting{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.daily-goal-setting button{padding-inline:4px;border:1px solid #7592a8}
+.daily-goal-setting button[aria-pressed=true]{background:#29554e;border-color:#98dfd3;color:#fff;box-shadow:inset 0 -3px #98dfd3}
+.daily-time{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.daily-time input{color-scheme:dark;min-height:44px;background:#10263a;color:#fff;border:1px solid #7592a8;border-radius:8px;padding:6px 10px;font:inherit}
+.enhanced-contrast .daily-symbol,.enhanced-contrast .daily-goal-setting button[aria-pressed=true]{background:#000;color:#fff;border-color:#fff}
+@media(max-width:350px){.daily-entry-button{padding-inline:8px;gap:5px}.daily-count,.daily-streak{font-size:.75rem}.daily-actions button{padding-inline:7px}}

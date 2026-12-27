@@ -31,40 +31,53 @@
   ],
   "shortcuts": [
     {
-      "name": "ASL flashcards",
-      "short_name": "ASL flashcards",
+      "name": "ASL",
+      "short_name": "ASL",
       "url": "/?course=asl&mode=study",
       "icons": [
         {
-          "src": "/icons/icon-192.png",
+          "src": "/icons/shortcut-asl.png",
           "sizes": "192x192",
           "type": "image/png"
         }
-      ]
+      ],
+      "description": "Open ASL Study"
     },
     {
-      "name": "Braille flashcards",
-      "short_name": "Braille flashcards",
+      "name": "Braille",
+      "short_name": "Braille",
       "url": "/?course=braille&mode=study",
       "icons": [
         {
-          "src": "/icons/icon-192.png",
+          "src": "/icons/shortcut-braille.png",
           "sizes": "192x192",
           "type": "image/png"
         }
-      ]
+      ],
+      "description": "Open Braille Study"
     },
     {
-      "name": "Morse flashcards",
-      "short_name": "Morse flashcards",
+      "name": "Morse",
+      "short_name": "Morse",
       "url": "/?course=morse&mode=study",
       "icons": [
         {
-          "src": "/icons/icon-192.png",
+          "src": "/icons/shortcut-morse.png",
           "sizes": "192x192",
           "type": "image/png"
         }
-      ]
+      ],
+      "description": "Open Morse Study"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

@@ -119,3 +119,11 @@ SpeakEasy 0.2.0 uses package.json and a CI-stamped Git SHA for running footer id
 - Shared visual regression checks added to existing frontend CI; see README for scope and artifact review. The 320px check exposed Mode menu overflow; right-align its menu to the trigger, patch version 0.2.1. No API changes. CI/production verification remains separate.
 
 December 25: Privacy policy branding refinement (0.2.3) matches the SpeakEasy teal-accented wordmark, Outfit headings, DM Sans text and navy gradient panel. Fonts reuse existing content-hashed local bundles and are precached. Verify build, accessibility and Pages deployment. No data-handling changes.
+
+## December 27 — PWA convenience and retention increment
+
+- [#11](https://github.com/davidlwatsonjr/speakeasy/issues/11): daily personalized symbol review, 5/10/15/20 distinct-symbol goals, local-day streak and spaced intervals in the existing profile. Old progress preserved; guided curricula retain independent records. Portable import/export remains a subsequent increment.
+- [#22](https://github.com/davidlwatsonjr/speakeasy/issues/22): ASL/Braille/Morse installed shortcuts now have accurate labels and distinct 192px icons.
+- [#23](https://github.com/davidlwatsonjr/speakeasy/issues/23): offline POST share target into Type; 120-character cap, opaque consumed token, no text in the URL or profile.
+- [#21](https://github.com/davidlwatsonjr/speakeasy/issues/21): optional in-app daily reminder and recurring calendar download; no background push.
+- See README for behavior and tests. GitHub issues are authoritative for deployment and acceptance; physical installed-PWA shortcuts, share sheet, calendar import and signed-in cross-device acceptance remain open.

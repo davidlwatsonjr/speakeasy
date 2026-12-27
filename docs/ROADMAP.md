@@ -47,3 +47,7 @@ Per learner and per system: lesson completion rate, first-try symbol/word accura
 - American Printing House — [Braille Bridge](https://www.aph.org/product/braille-bridge/) (meaningful real-world contracted and uncontracted reading).
 
 - Visual regression evidence: reuse Chromium and existing accessibility gates for shared dropdowns across phone/tablet/desktop. See README; Fixed 320px Mode menu overflow in 0.2.1. CI comparison and physical-device review complement existing acceptance, not replace it.
+
+### December 27 scope decisions
+
+The shared retention phase now includes daily personalized letter-symbol practice, configurable symbol goals and streaks, plus standard flashcard/test integration ([#11](https://github.com/davidlwatsonjr/speakeasy/issues/11)). Portable progress import/export remains separate work. Installed-app improvements: course shortcut icons ([#22](https://github.com/davidlwatsonjr/speakeasy/issues/22)), share text into Type ([#23](https://github.com/davidlwatsonjr/speakeasy/issues/23)), and opt-in practice reminders ([#21](https://github.com/davidlwatsonjr/speakeasy/issues/21)). Keep current status and acceptance in those GitHub issues rather than a second tracker. No push infrastructure or new cloud records introduced.

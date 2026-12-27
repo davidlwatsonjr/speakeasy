@@ -5,6 +5,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, ArrowRight, Check, Clock3, Copy, RotateCcw, Settings, Star, Trophy, UserRound, Volume2, X } from 'lucide-react';
 import { BrailleCell, SymbolVisual } from './components/SymbolVisual';
+import {DailyPractice,DailySettings,usePracticeClock} from './components/DailyPractice';
+import {dailyStatus,localDay,reminderDue} from './lib/dailyPractice';
+import {shareToken,consumeShare} from './lib/shareTarget';
 import { CustomSelect } from './components/CustomSelect';
 import { MorseTraining } from './morse/MorseTraining';
 import { AccountPanel } from './cloud/AccountPanel';
@@ -17,7 +20,7 @@ import { languageLabel } from './lib/languageSelection';
 import { brailleTextCells, courseById, courses, translateText, type CourseId } from './data/courses';
 import { calculateMetrics, cardsFor, generateQuestions, matchesAnswer, shuffle, type Attempt, type Question, type TestDirection, type TestLength, type TestUnit } from './lib/practice';
 import { playMorse, stopMorse } from './lib/audio';
-import { addSession, initialPreferences, rateCard, readPreferences, storageKey, type AccessibilityPreferences } from './lib/storage';
+import { addSession, initialPreferences, reviewCards, readPreferences, storageKey, type AccessibilityPreferences } from './lib/storage';
 import { cardIndex, formatDeepLink, parseDeepLink, type Mode, type DeckFilter } from './lib/deepLink';
 import { describeSequence, describeMorsePattern } from './lib/accessibility';
 import { chooseRecallWords, calculateRecallMetrics, recallLevels, type RecallDifficulty, type RecallCount, type RecallResult } from './lib/wordRecall';
@@ -74,7 +77,7 @@ function App() {
   const [initial] = useState(() => {
     if(!cloudEnabled&&localStorage.getItem(ACTIVE_ACCOUNT_KEY))restoreGuest();
     const saved = readPreferences();
-    return {saved, route: parseDeepLink(window.location.search, saved.course, saved.selectedCourses)};
+    return {saved, route: parseDeepLink(window.location.search, saved.course, saved.selectedCourses),shared:shareToken(window.location.search),shareError:new URLSearchParams(window.location.search).has('shareError')};
   });
   const [prefs, setPrefs] = useState<ReturnType<typeof readPreferences>>(() => ({...initial.saved, course:initial.route.course,selectedCourses:initial.route.selectedCourses}));
   const [mode, setMode] = useState<Mode>(initial.route.mode);
@@ -109,7 +112,9 @@ function App() {
   const recallStartedAt = useRef(0);
   const recallInputRef = useRef<HTMLInputElement>(null);
   const recallNextRef = useRef<HTMLButtonElement>(null);
-  const [input, setInput] = useState('HELLO WORLD');
+  const [input, setInput] = useState(initial.shared||initial.shareError?'':'HELLO WORLD');
+  const [shareMessage,setShareMessage]=useState(initial.shareError?'Could not receive shared text. Try sharing again.':'');
+  const shareRequest=useRef<Promise<string>|null>(null);
   const typeRef=useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -122,6 +127,9 @@ function App() {
   const [morseGuided, setMorseGuided] = useState(true);
   const [otherGuided, setOtherGuided] = useState(true);
   const [progressOpen, setProgressOpen] = useState(false);
+  const [dailyOpen,setDailyOpen]=useState(false);
+  const practiceClock=usePracticeClock();
+  const practiceStatus=dailyStatus(prefs.daily,practiceClock);
   const [settingsTab, setSettingsTab] = useState<'study'|'audio'|'accessibility'>('study');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const accountDialogRef=useRef<HTMLDialogElement>(null);
@@ -208,7 +216,7 @@ function App() {
       setRandomDeck(false); setDeckIndex(cardIndex(route)); setRevealed(false);
       setUnit(route.unit); setDirection(route.direction); setLength(route.length);
       setRecallDifficulty(route.difficulty); setRecallCount(route.wordCount);
-      setInput('HELLO WORLD');setSettings(false);setProgressOpen(false);
+      setInput('HELLO WORLD');setShareMessage('');setSettings(false);setProgressOpen(false);setDailyOpen(false);
     };
     window.addEventListener('popstate', restoreLink);
     return () => window.removeEventListener('popstate', restoreLink);
@@ -216,6 +224,15 @@ function App() {
   useEffect(()=>{
     if(import.meta.env.PROD && 'serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(console.warn);
   },[]);
+  useEffect(()=>{
+    if(!initial.shared)return;
+    let active=true;
+    // Reuse the one-use request across StrictMode's development effect replay.
+    if(!shareRequest.current)shareRequest.current=consumeShare(initial.shared);
+    shareRequest.current.then(text=>{if(active){setInput(old=>old||text);setShareMessage('Shared text received.');}})
+      .catch(()=>{if(active)setShareMessage('Shared text is no longer available. Try sharing again.');});
+    return()=>{active=false;};
+  },[initial.shared]);
   useEffect(()=>{
     if(mode!=='type')return;
     const frame=requestAnimationFrame(()=>{typeRef.current?.focus();typeRef.current?.select();});
@@ -279,7 +296,7 @@ function App() {
       if (recallStage === 'feedback') recallNextRef.current?.focus();
     }
   }, [mode, unit, phase, recallStage, settings, progressOpen]);
-  const modalOpen = settings || progressOpen || accountOpen;
+  const modalOpen = settings || progressOpen || accountOpen || dailyOpen;
   useEffect(() => {
     if (modalOpen) return lockPageScroll();
   }, [modalOpen]);
@@ -339,7 +356,7 @@ function App() {
   }
   function gradeCard(correct: boolean) {
     if (!current) return;
-    setPrefs(p=>{let progress=p.progress;for(const id of p.selectedCourses)progress=rateCard(progress,`${id}:${current.label}`,correct);return {...p,progress};});
+    setPrefs(p=>reviewCards(p,p.selectedCourses.map(id=>`${id}:${current.label}`),correct));
     moveCard(1);
     studyRef.current?.focus();
   }
@@ -376,11 +393,7 @@ function App() {
         elapsedMs:Date.now()-recallStartedAt.current,solved:true};
       setRecallResults(p=>[...p,result]);
       setRecallStage('feedback'); setRecallMessage('Correct');
-      setPrefs(p=>{
-        let progress=p.progress;
-        for(const id of p.selectedCourses)for(const card of cardsFor(id,recallWord))progress=rateCard(progress,card.id,true);
-        return {...p,progress};
-      });
+      setPrefs(p=>reviewCards(p,p.selectedCourses.flatMap(id=>cardsFor(id,recallWord).map(card=>card.id)),true));
       setNotice('Correct word. Choose Next word.');
     } else {
       setRecallInput(''); setRecallMessage('Not quite. Try again or replay the word.');
@@ -407,11 +420,7 @@ function App() {
     setAnswer(choice);
     const measured = Math.max(0, Date.now() - questionAt.current);
     setAttempts(a => [...a, {correct, milliseconds: measured, characters: active.answer.length}]);
-    setPrefs(p => {
-      let progress = p.progress;
-      for(const id of p.selectedCourses)for(const c of cardsFor(id,active.answer))progress=rateCard(progress,c.id,correct);
-      return {...p, progress};
-    });
+    setPrefs(p=>reviewCards(p,p.selectedCourses.flatMap(id=>cardsFor(id,active.answer).map(card=>card.id)),correct));
     stopMorse();
   }
   function nextQuestion() {
@@ -482,6 +491,10 @@ function App() {
     <main className="stage" id="learning-stage" tabIndex={-1}>
       <div className="learning-panel" role="tabpanel" id="learning-panel" aria-labelledby={`tab-${mode}`}>
       <div className="stage-head"><h1>{guidedVisible?course.id==='morse'?'Morse training':course.id==='braille'?'Braille training':'Fingerspelling training':mode==='study'?'Study':mode==='test'?(unit==='recall'?'Word Recall':'Test'):'Type'}</h1></div>
+      {(mode==='study'||dailyOpen||(phase!=='running'&&reminderDue(prefs.daily,practiceClock)))&&<DailyPractice prefs={prefs} now={practiceClock} open={dailyOpen}
+        onOpen={()=>{stopMorse();setDailyOpen(true);}} onClose={()=>{setDailyOpen(false);if(mode!=='study'&&!reminderDue(prefs.daily,new Date()))requestAnimationFrame(()=>document.getElementById('learning-stage')?.focus());}}
+        onGrade={(id,correct)=>setPrefs(p=>reviewCards(p,[id],correct))}
+        onDismiss={()=>setPrefs(p=>({...p,daily:{...p.daily,dismissedDate:localDay(new Date())}}))} showReminder={!dailyOpen}/>}
       {morseTrainingVisible&&<div className="morse-study-switch" role="group" aria-label="Morse study type">
         <button type="button" aria-pressed={morseGuided} className={morseGuided?'active':''} onClick={()=>setMorseGuided(true)}>Guided training</button>
         <button type="button" aria-pressed={!morseGuided} className={!morseGuided?'active':''} onClick={()=>setMorseGuided(false)}>Flashcards</button>
@@ -634,8 +647,9 @@ function App() {
 
       {mode==='type'&&<>
         <label className="type-label" htmlFor="free-input">Your text</label>
+        {shareMessage&&<p className="type-hint" role="status">{shareMessage}</p>}
         <textarea ref={typeRef} id="free-input" rows={2} value={input}
-          onChange={e=>setInput(e.target.value.slice(0,120))} maxLength={120}
+          onChange={e=>{setShareMessage('');setInput(e.target.value.slice(0,120));}} maxLength={120}
           placeholder="Start typing…" spellCheck={false}/>
         <div className="type-output">
           <div className="output-header"><strong>OUTPUT</strong><div className="output-buttons">
@@ -700,6 +714,7 @@ function App() {
             ]}/>
           <label className="setting-check"><input type="checkbox" checked={reverse} onChange={e=>{setReverse(e.target.checked);setRevealed(false);}}/>Reverse flashcards</label>
           <label className="setting-check"><input type="checkbox" checked={randomDeck} onChange={e=>{setRandomDeck(e.target.checked);setDeckIndex(0);setRevealed(false);}}/>Shuffle flashcards</label>
+          <DailySettings daily={prefs.daily} now={practiceClock} onChange={daily=>setPrefs(p=>({...p,daily}))}/>
           <nav className="learning-links" aria-label="Learning guides">
             <a href="/learn/asl.html">ASL guide</a>
             <a href="/learn/braille.html">Braille guide</a>
@@ -732,6 +747,8 @@ function App() {
           <div><strong>{totalMastered}/{totalCards}</strong><span>Selected letters mastered</span></div>
           <div><strong>{prefs.sessions.length}</strong><span>Saved tests</span></div>
         </div>
+        <h3>Daily practice</h3>
+        <p className="progress-empty">{Math.min(practiceStatus.count,practiceStatus.goal)}/{practiceStatus.goal} symbols reviewed today · {practiceStatus.streak} day streak</p>
         <h3>By language</h3>
         <div className="progress-courses">
           {progressByLanguage.map(item=><div className="progress-course" key={item.id}>
