@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {CalendarDays,Check,Flame,X} from 'lucide-react';
 import {SymbolVisual} from './SymbolVisual';
+import {useBackdropDismiss} from './dialog-dismiss';
 import {dailyStatus,reviewQueue,reminderDue,calendarReminder,dailyGoals,type DailyPractice as DailyState} from '../lib/dailyPractice';
 import type {Preferences} from '../lib/storage';
 import {languageLabel} from '../lib/languageSelection';
@@ -37,6 +38,7 @@ export function DailyPractice({prefs,now,open,onOpen,onClose,onGrade,onDismiss,s
   const status=dailyStatus(prefs.daily,now);
   const next=reviewQueue(prefs.selectedCourses,prefs.progress,prefs.daily,now)[0];
   const done=status.complete||!next;
+  const backdrop=useBackdropDismiss(onClose);
   useEffect(()=>{
     if(open&&!dialog.current?.open)dialog.current?.showModal();
     if(!open&&dialog.current?.open){dialog.current.close();trigger.current?.focus({preventScroll:true});}
@@ -51,7 +53,7 @@ export function DailyPractice({prefs,now,open,onOpen,onClose,onGrade,onDismiss,s
       </button>
       {showReminder&&reminderDue(prefs.daily,now)&&<div className="daily-reminder" role="status"><span>Time for your daily practice.</span><button type="button" aria-label="Dismiss practice reminder for today" className="icon-button" onClick={onDismiss}><X size={16}/></button></div>}
     </div>
-    <dialog ref={dialog} className="modal daily-dialog" aria-labelledby="daily-title" onCancel={e=>{e.preventDefault();onClose();}}>
+    <dialog ref={dialog} className="modal daily-dialog" aria-labelledby="daily-title" onCancel={e=>{e.preventDefault();onClose();}} {...backdrop}>
       <div className="modal-top"><h2 id="daily-title">Daily practice</h2><button type="button" aria-label="Close daily practice" className="icon-button" onClick={onClose}><X size={18}/></button></div>
       <div className="modal-scroll daily-content">
         <div className="daily-overview"><strong>{Math.min(status.count,status.goal)} of {status.goal} symbols reviewed</strong><span><Flame size={16} aria-hidden="true"/> {status.streak} day streak</span></div>
@@ -59,10 +61,10 @@ export function DailyPractice({prefs,now,open,onOpen,onClose,onGrade,onDismiss,s
         {done?<div className="daily-complete">
           <Check size={32} aria-hidden="true"/><h3>{status.complete?'Daily goal complete!':'All available symbols reviewed'}</h3>
           <p>{status.complete?'Come back tomorrow for your next review. You can keep practicing in Study or Test.':'Select another language to continue, or come back tomorrow.'}</p>
-          <button ref={doneRef} className="primary-action" onClick={onClose}>Done</button>
         </div>:<><p className="daily-help">Recall the symbol, reveal its answer, and rate how well you remembered it.</p>
           <ReviewCard key={next.card.id} course={next.course} card={next.card} onGrade={onGrade}/></>}
       </div>
+      <div className="modal-actions"><button ref={doneRef} type="button" className="primary-action" onClick={onClose}>{done?"Done":"Close"}</button></div>
     </dialog>
   </>;
 }

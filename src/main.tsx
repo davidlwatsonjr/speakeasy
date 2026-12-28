@@ -9,6 +9,7 @@ import {DailyPractice,DailySettings,usePracticeClock} from './components/DailyPr
 import {dailyStatus,localDay,reminderDue} from './lib/dailyPractice';
 import {shareToken,consumeShare} from './lib/shareTarget';
 import { CustomSelect } from './components/CustomSelect';
+import { useBackdropDismiss } from './components/dialog-dismiss';
 import { MorseTraining } from './morse/MorseTraining';
 import { AccountPanel } from './cloud/AccountPanel';
 import { cloudEnabled, type User } from './cloud/auth';
@@ -127,6 +128,16 @@ function App() {
   const [morseGuided, setMorseGuided] = useState(true);
   const [otherGuided, setOtherGuided] = useState(true);
   const [progressOpen, setProgressOpen] = useState(false);
+  const [deleteConfirmOpen,setDeleteConfirmOpen]=useState(false);
+  const [deleteNotice,setDeleteNotice]=useState('');
+  const [accountBusy,setAccountBusy]=useState(false);
+  const deleteDialogRef=useRef<HTMLDialogElement>(null);
+  const deleteCancelRef=useRef<HTMLButtonElement>(null);
+  const settingsBackdrop=useBackdropDismiss(()=>setSettings(false));
+  const progressBackdrop=useBackdropDismiss(()=>setProgressOpen(false));
+  const closeAccount=()=>{if(!accountBusy)setAccountOpen(false);};
+  const accountBackdrop=useBackdropDismiss(closeAccount);
+  const deleteBackdrop=useBackdropDismiss(()=>setDeleteConfirmOpen(false));
   const [dailyOpen,setDailyOpen]=useState(false);
   const practiceClock=usePracticeClock();
   const practiceStatus=dailyStatus(prefs.daily,practiceClock);
@@ -271,6 +282,11 @@ function App() {
     }
   }, [phase, attempts, recallResults, recallDifficulty, recallCount, effectiveLength, unit, direction]);
 
+  useEffect(()=>{
+    const dialog=deleteDialogRef.current;
+    if(deleteConfirmOpen&&!dialog?.open){dialog?.showModal();deleteCancelRef.current?.focus({preventScroll:true});}
+    if(!deleteConfirmOpen&&dialog?.open)dialog.close();
+  },[deleteConfirmOpen]);
   useEffect(() => {
     if (mode !== 'test' || unit !== 'recall' || phase !== 'running' || recallStage !== 'showing' || !recallWord || settings || progressOpen) return;
     let position = 0;
@@ -296,7 +312,7 @@ function App() {
       if (recallStage === 'feedback') recallNextRef.current?.focus();
     }
   }, [mode, unit, phase, recallStage, settings, progressOpen]);
-  const modalOpen = settings || progressOpen || accountOpen || dailyOpen;
+  const modalOpen = settings || progressOpen || accountOpen || dailyOpen || deleteConfirmOpen;
   useEffect(() => {
     if (modalOpen) return lockPageScroll();
   }, [modalOpen]);
@@ -333,7 +349,7 @@ function App() {
   }
   function openSettings() { setSettingsTab('study');setProgressOpen(false);setAccountOpen(false);setSettings(true); }
   function openAccount() {setSettings(false);setProgressOpen(false);setAccountOpen(true);}
-  function openProgress() { setSettings(false);setAccountOpen(false);setProgressOpen(true); }
+  function openProgress() { setSettings(false);setAccountOpen(false);setDeleteNotice('');setProgressOpen(true); }
   function switchSettingsTab(tab:'study'|'audio'|'accessibility') {
     setSettingsTab(tab);
   }
@@ -430,12 +446,16 @@ function App() {
     questionAt.current = Date.now();
     if (prefs.audioEnabled) void speak(next.answer);
   }
+  const syncedDeletionMessage='Your learning progress is currently synced. Sign out first to delete guest-only progress. Synced deletion across devices requires a separate account-data action.';
   function clearData() {
-    if(localStorage.getItem(ACTIVE_ACCOUNT_KEY)){
-      window.alert('Your learning progress is currently synced. Sign out first to delete guest-only progress. Synced deletion across devices requires a separate account-data action.');
-      return;
-    }
-    if (!window.confirm('Delete local study progress, favorites, guided lessons, and test history on this device?')) return;
+    if(localStorage.getItem(ACTIVE_ACCOUNT_KEY)){setDeleteNotice(syncedDeletionMessage);return;}
+    setDeleteNotice('');
+    setDeleteConfirmOpen(true);
+  }
+  function confirmClearData(){
+    setDeleteConfirmOpen(false);
+    // The account may have changed while confirmation was open.
+    if(localStorage.getItem(ACTIVE_ACCOUNT_KEY)){setDeleteNotice(syncedDeletionMessage);return;}
     try {
       localStorage.removeItem(TRAINING_STORAGE_KEY);
       localStorage.removeItem(guidedStorageKey('asl'));
@@ -682,7 +702,7 @@ function App() {
     </footer>
     <UpdateNotice />
     <dialog ref={dialogRef} className="modal settings-dialog" aria-labelledby="settings-title"
-      onCancel={e=>{e.preventDefault();setSettings(false);}}>
+      onCancel={e=>{e.preventDefault();setSettings(false);}} {...settingsBackdrop}>
       <div className="modal-top">
         <h2 id="settings-title">Settings</h2>
         <button className="icon-button" onClick={()=>setSettings(false)} aria-label="Close"><X size={18}/></button>
@@ -735,9 +755,10 @@ function App() {
             <label className="setting-check" key={key}><input type="checkbox" checked={a11y[key]} onChange={e=>updateAccessibility(key,e.target.checked)}/>{label}</label>)}
         </div>}
       </div>
+      <div className="modal-actions"><button className="primary-action" type="button" onClick={()=>setSettings(false)}>Done</button></div>
     </dialog>
     <dialog ref={progressDialogRef} className="modal progress-dialog" aria-labelledby="progress-title"
-      onCancel={e=>{e.preventDefault();setProgressOpen(false);}}>
+      onCancel={e=>{e.preventDefault();setProgressOpen(false);}} {...progressBackdrop}>
       <div className="modal-top">
         <h2 id="progress-title">Learning progress</h2>
         <button className="icon-button" onClick={()=>setProgressOpen(false)} aria-label="Close progress"><X size={18}/></button>
@@ -778,15 +799,25 @@ function App() {
           </li>)}
         </ol> : <p className="progress-empty">No completed tests yet.</p>}
         <button className="danger-button" onClick={clearData}>Delete saved progress</button>
+        {deleteNotice&&<p role="alert">{deleteNotice}</p>}
       </div>
+      <div className="modal-actions"><button className="primary-action" type="button" onClick={()=>setProgressOpen(false)}>Close</button></div>
+    </dialog>
+    <dialog ref={deleteDialogRef} className="modal" aria-labelledby="delete-progress-title"
+      onCancel={event=>{event.preventDefault();setDeleteConfirmOpen(false);}} {...deleteBackdrop}>
+      <div className="modal-top"><h2 id="delete-progress-title">Delete saved progress?</h2><button className="icon-button" type="button" aria-label="Close deletion confirmation" onClick={()=>setDeleteConfirmOpen(false)}><X size={20}/></button></div>
+      <div className="modal-scroll"><p>Delete local study progress, favorites, guided lessons, and test history on this device?</p></div>
+      <div className="modal-actions"><button type="button" className="secondary-action" ref={deleteCancelRef} onClick={()=>setDeleteConfirmOpen(false)}>Cancel</button>
+        <button type="button" className="danger-button" onClick={confirmClearData}>Delete progress</button></div>
     </dialog>
     {cloudEnabled&&<dialog ref={accountDialogRef} className="modal account-dialog" aria-labelledby="account-title"
-      onCancel={e=>{e.preventDefault();setAccountOpen(false)}}>
+      onCancel={e=>{e.preventDefault();closeAccount();}} {...accountBackdrop}>
       <div className="modal-top">
         <h2 id="account-title">Account and sync</h2>
-        <button className="icon-button" onClick={()=>setAccountOpen(false)} aria-label="Close account"><X size={18}/></button>
+        <button className="icon-button" onClick={closeAccount} disabled={accountBusy} aria-label="Close account"><X size={18}/></button>
       </div>
-      <AccountPanel onClose={()=>setAccountOpen(false)} onUserChange={setAccountUser}/>
+      <AccountPanel onClose={closeAccount} onUserChange={setAccountUser} onBusyChange={setAccountBusy}/>
+      <div className="modal-actions"><button className="primary-action" type="button" disabled={accountBusy} onClick={closeAccount}>Close</button></div>
     </dialog>}
   </div>;
 }
