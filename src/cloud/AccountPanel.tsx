@@ -10,7 +10,7 @@ import {
 } from './sync';
 import './account.css';
 
-export function AccountPanel({onClose,onUserChange}:{onClose:()=>void;onUserChange?:(user:User|null)=>void}){
+export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>void;onUserChange?:(user:User|null)=>void;onBusyChange?:(busy:boolean)=>void}){
   const [user,setUser]=useState<User|null>(null);
   const [authLoaded,setAuthLoaded]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -76,11 +76,11 @@ export function AccountPanel({onClose,onUserChange}:{onClose:()=>void;onUserChan
   },[user,active,syncNow,hasLink]);
   async function perform(action:()=>Promise<void>){
     if(busy)return;
-    setBusy(true);setError('');setNotice('');
+    setBusy(true);onBusyChange?.(true);setError('');setNotice('');
     try{await action()}
     catch(e){setError(e instanceof Error&&/valid email|Open this link|not been configured|invalid or has expired/.test(e.message)
       ?e.message:authErrorMessage(e))}
-    finally{setBusy(false)}
+    finally{setBusy(false);onBusyChange?.(false)}
   }
   async function activate(choice:'upload'|'download'){
     if(!account||!user)return;
@@ -162,7 +162,7 @@ export function AccountPanel({onClose,onUserChange}:{onClose:()=>void;onUserChan
           onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/>
         <button className="secondary-action" disabled={busy} type="submit">Email me a sign-in link</button>
       </form>}
-      <button className="account-quiet" onClick={onClose}>Continue as guest</button>
+      <button className="account-quiet" disabled={busy} onClick={onClose}>Continue as guest</button>
     </>}
     {authLoaded&&user&&!hasLink&&<>
       <p><strong>Signed in</strong>{user.email?' · '+user.email:''}</p>

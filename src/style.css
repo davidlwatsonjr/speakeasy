@@ -237,3 +237,8 @@
 .daily-time input{color-scheme:dark;min-height:44px;background:#10263a;color:#fff;border:1px solid #7592a8;border-radius:8px;padding:6px 10px;font:inherit}
 .enhanced-contrast .daily-symbol,.enhanced-contrast .daily-goal-setting button[aria-pressed=true]{background:#000;color:#fff;border-color:#fff}
 @media(max-width:350px){.daily-entry-button{padding-inline:8px;gap:5px}.daily-count,.daily-streak{font-size:.75rem}.daily-actions button{padding-inline:7px}}
+
+.modal-top .icon-button {display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:8px}
+.modal-actions {display:flex;justify-content:flex-end;gap:8px;flex:none;padding:12px 17px;border-top:1px solid #48657a}
+.modal-actions button {min-height:44px;min-width:88px;white-space:normal}
+@media(max-height:600px){.modal-actions{padding:8px 12px}}

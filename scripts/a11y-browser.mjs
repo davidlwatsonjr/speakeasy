@@ -312,6 +312,31 @@ try {
     assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Progress');
   }
   await page.setViewportSize({width:390,height:844});
+  // All dismissal routes keep preference edits, while deletion requires an explicit action.
+  await page.goto(ORIGIN+'/?course=asl&mode=study');
+  const settingsOpener=page.getByRole('button',{name:'Settings',exact:true});
+  const settingsModal=page.getByRole('dialog',{name:'Settings',exact:true});
+  for(const method of ['icon','footer','escape','backdrop']){
+    await settingsOpener.click();
+    await settingsModal.waitFor();
+    if(method==='icon')await settingsModal.getByRole('button',{name:'Close',exact:true}).click();
+    else if(method==='footer')await settingsModal.getByRole('button',{name:'Done',exact:true}).click();
+    else if(method==='escape')await page.keyboard.press('Escape');
+    else await page.mouse.click(2,2);
+    await settingsModal.waitFor({state:'hidden'});
+    assert.ok(await settingsOpener.evaluate(el=>el===document.activeElement));
+  }
+  await page.getByRole('button',{name:'Progress',exact:true}).click();
+  const deleteTrigger=page.getByRole('button',{name:'Delete saved progress'});
+  await deleteTrigger.click();
+  const confirmation=page.getByRole('dialog',{name:'Delete saved progress?'});
+  await confirmation.waitFor();
+  assert.ok(await confirmation.getByRole('button',{name:'Cancel',exact:true}).evaluate(el=>el===document.activeElement));
+  await audit('delete-progress-confirmation');
+  await page.keyboard.press('Escape');
+  await confirmation.waitFor({state:'hidden'});
+  assert.ok(await page.getByRole('dialog',{name:'Learning progress'}).isVisible());
+  await page.getByRole('dialog',{name:'Learning progress'}).getByRole('button',{name:'Close',exact:true}).click();
   // Language multi-select: check all, then two systems, then one.
   await page.goto(ORIGIN+'/?course=asl&mode=study');
   const language=page.getByRole('button',{name:/Languages:/});
