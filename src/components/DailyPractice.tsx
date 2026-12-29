@@ -1,3 +1,4 @@
+import { showBackDialog } from '../modal-history.js';
 import {useEffect,useRef,useState} from 'react';
 import {CalendarDays,Check,Flame,X} from 'lucide-react';
 import {SymbolVisual} from './SymbolVisual';
@@ -40,7 +41,7 @@ export function DailyPractice({prefs,now,open,onOpen,onClose,onGrade,onDismiss,s
   const done=status.complete||!next;
   const backdrop=useBackdropDismiss(onClose);
   useEffect(()=>{
-    if(open&&!dialog.current?.open)dialog.current?.showModal();
+    if(open&&!dialog.current?.open)showBackDialog(dialog.current);
     if(!open&&dialog.current?.open){dialog.current.close();trigger.current?.focus({preventScroll:true});}
   },[open]);
   useEffect(()=>{if(open&&done)doneRef.current?.focus({preventScroll:true});},[open,done]);
