@@ -1,3 +1,4 @@
+import { replaceModalRoute } from '../modal-history.js';
 import {getApps,initializeApp} from 'firebase/app';
 import {
   EmailAuthProvider,GoogleAuthProvider,getAuth,isSignInWithEmailLink,
@@ -57,7 +58,7 @@ export async function finishEmailLink(email:string){
   localStorage.removeItem(pendingEmailKey);
   localStorage.removeItem(pendingLinkKey);
   const clean=new URL(window.location.origin+window.location.pathname);
-  window.history.replaceState(null,'',clean.pathname+clean.search+clean.hash);
+  replaceModalRoute(null,'',clean.pathname+clean.search+clean.hash);
   return result;
 }
 export type {User};

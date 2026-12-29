@@ -1,3 +1,4 @@
+import { showBackDialog, replaceModalRoute } from './modal-history.js';
 import { ReleaseVersion, UpdateNotice } from './Release';
 import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/outfit/wght.css';
@@ -215,7 +216,7 @@ function App() {
     const previous = parseDeepLink(window.location.search, course.id);
     const url = window.location.pathname + deepLink;
     if (previous.course !== course.id || previous.mode !== mode) window.history.pushState(null, '', url);
-    else window.history.replaceState(null, '', url);
+    else replaceModalRoute(null, '', url);
   }, [deepLink, course.id, mode]);
   useEffect(() => {
     const restoreLink = () => {
@@ -284,7 +285,7 @@ function App() {
 
   useEffect(()=>{
     const dialog=deleteDialogRef.current;
-    if(deleteConfirmOpen&&!dialog?.open){dialog?.showModal();deleteCancelRef.current?.focus({preventScroll:true});}
+    if(deleteConfirmOpen&&!dialog?.open){showBackDialog(dialog);deleteCancelRef.current?.focus({preventScroll:true});}
     if(!deleteConfirmOpen&&dialog?.open)dialog.close();
   },[deleteConfirmOpen]);
   useEffect(() => {
@@ -319,19 +320,19 @@ function App() {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (settings && !dialog.open) dialog.showModal();
+    if (settings && !dialog.open) showBackDialog(dialog);
     if (!settings && dialog.open) { stopMorse(); dialog.close(); settingsTrigger.current?.focus({ preventScroll: true }); }
   }, [settings]);
   useEffect(() => {
     const dialog = progressDialogRef.current;
     if (!dialog) return;
-    if (progressOpen && !dialog.open) dialog.showModal();
+    if (progressOpen && !dialog.open) showBackDialog(dialog);
     if (!progressOpen && dialog.open) { dialog.close(); progressTrigger.current?.focus({ preventScroll: true }); }
   }, [progressOpen]);
   useEffect(()=>{
     const dialog=accountDialogRef.current;
     if(!dialog)return;
-    if(accountOpen&&!dialog.open)dialog.showModal();
+    if(accountOpen&&!dialog.open)showBackDialog(dialog);
     if(!accountOpen&&dialog.open){dialog.close();accountTrigger.current?.focus({preventScroll:true});}
   },[accountOpen]);
   useEffect(() => {

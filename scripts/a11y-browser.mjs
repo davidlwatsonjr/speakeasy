@@ -316,15 +316,17 @@ try {
   await page.goto(ORIGIN+'/?course=asl&mode=study');
   const settingsOpener=page.getByRole('button',{name:'Settings',exact:true});
   const settingsModal=page.getByRole('dialog',{name:'Settings',exact:true});
-  for(const method of ['icon','footer','escape','backdrop']){
+  for(const method of ['icon','footer','escape','backdrop','back']){
     await settingsOpener.click();
     await settingsModal.waitFor();
     if(method==='icon')await settingsModal.getByRole('button',{name:'Close',exact:true}).click();
     else if(method==='footer')await settingsModal.getByRole('button',{name:'Done',exact:true}).click();
     else if(method==='escape')await page.keyboard.press('Escape');
+    else if(method==='back'){const url=page.url();await page.goBack();assert.equal(page.url(),url);}
     else await page.mouse.click(2,2);
     await settingsModal.waitFor({state:'hidden'});
     assert.ok(await settingsOpener.evaluate(el=>el===document.activeElement));
+    await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
   }
   await page.getByRole('button',{name:'Progress',exact:true}).click();
   const deleteTrigger=page.getByRole('button',{name:'Delete saved progress'});
@@ -333,7 +335,8 @@ try {
   await confirmation.waitFor();
   assert.ok(await confirmation.getByRole('button',{name:'Cancel',exact:true}).evaluate(el=>el===document.activeElement));
   await audit('delete-progress-confirmation');
-  await page.keyboard.press('Escape');
+  const progressUrl=page.url();
+  await page.goBack(); assert.equal(page.url(),progressUrl);
   await confirmation.waitFor({state:'hidden'});
   assert.ok(await page.getByRole('dialog',{name:'Learning progress'}).isVisible());
   await page.getByRole('dialog',{name:'Learning progress'}).getByRole('button',{name:'Close',exact:true}).click();
