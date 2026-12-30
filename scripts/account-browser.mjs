@@ -61,7 +61,7 @@ try{
     console.log('Account checks passed:',name);
   }
 
-  async function dismissals({page,account,trigger,title}){
+  async function dismissals({page,account,trigger,title,confirm,action='danger-button'}){
     const button=account.getByRole('button',{name:trigger,exact:true});
     const question=page.getByRole('dialog',{name:title,exact:true});
     for(const dismiss of [
@@ -81,6 +81,15 @@ try{
     }
     await button.click();
     await question.waitFor();
+    const confirmButton=question.getByRole('button',{name:confirm,exact:true});
+    assert.ok(await confirmButton.evaluate((button,name)=>button.classList.contains(name),action));
+    for(const button of await question.locator('.modal-actions button').all())assert.equal(await button.evaluate(element=>{
+      const range=document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].map(rect=>Math.round(rect.top))).size;
+    }),1,'Dialog action labels must stay on one line');
+    const sizes=await question.locator('.modal-actions button').evaluateAll(buttons=>buttons.map(button=>getComputedStyle(button).fontSize));
+    assert.equal(new Set(sizes).size,1,'Dialog actions must share a text size: '+sizes);
     const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
     assert.deepEqual(violations.map(v=>[v.id,v.nodes.map(n=>n.target)]),[]);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1);
@@ -94,9 +103,9 @@ try{
 
   for(const contrast of [false,true])await scenario('dismissal keeps both copies'+(contrast?' (enhanced contrast)':''),{active:true,contrast},async({page,account,cloud})=>{
     const before=await local(page);
-    await dismissals({page,account,trigger:'Keep this device',title:'Replace all cloud progress?'});
-    await dismissals({page,account,trigger:'Keep cloud copy',title:'Replace this device’s progress?'});
-    await dismissals({page,account,trigger:'Sign out',title:'Sign out with an unresolved conflict?'});
+    await dismissals({page,account,trigger:'Keep this device',title:'Replace all cloud progress?',confirm:'Replace cloud progress'});
+    await dismissals({page,account,trigger:'Keep cloud copy',title:'Replace this device’s progress?',confirm:'Replace this device'});
+    await dismissals({page,account,trigger:'Sign out',title:'Sign out with an unresolved conflict?',confirm:'Sign out anyway'});
     assert.equal(await local(page),before);
     assert.equal(cloud.records.profile.json,progress('cloud'));
     assert.deepEqual(cloud.writes,[]);
@@ -136,8 +145,8 @@ try{
     assert.deepEqual(cloud.writes,[]);
   });
   await scenario('first sign-in choices',{active:false},async({page,account,cloud})=>{
-    await dismissals({page,account,trigger:'Continue with cloud progress',title:'Load saved account progress?'});
-    await dismissals({page,account,trigger:'Use this device’s progress',title:'Replace cloud progress?'});
+    await dismissals({page,account,trigger:'Continue with cloud progress',title:'Load saved account progress?',confirm:'Load account progress',action:'primary-action'});
+    await dismissals({page,account,trigger:'Use this device’s progress',title:'Replace cloud progress?',confirm:'Replace cloud progress'});
     assert.deepEqual(cloud.writes,[]);
     assert.equal(await page.evaluate(()=>localStorage.getItem('speakeasy:cloud:active')),null);
     await account.getByRole('button',{name:'Use this device’s progress'}).click();

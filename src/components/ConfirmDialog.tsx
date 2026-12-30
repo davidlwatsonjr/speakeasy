@@ -4,8 +4,8 @@ import {showBackDialog} from '../modal-history.js';
 import {useBackdropDismiss} from './dialog-dismiss';
 
 /** Rendered in place, not in a portal, so the accessibility theme classes on the app root still apply. */
-export function ConfirmDialog({title,message,confirmLabel,onConfirm,onCancel}:{
-  title:string;message:string;confirmLabel:string;onConfirm:()=>void;onCancel:()=>void;
+export function ConfirmDialog({title,message,confirmLabel,destructive=true,onConfirm,onCancel}:{
+  title:string;message:string;confirmLabel:string;destructive?:boolean;onConfirm:()=>void;onCancel:()=>void;
 }){
   const dialog=useRef<HTMLDialogElement>(null);
   const cancel=useRef<HTMLButtonElement>(null);
@@ -27,7 +27,7 @@ export function ConfirmDialog({title,message,confirmLabel,onConfirm,onCancel}:{
     <div className="modal-scroll"><p id={detail}>{message}</p></div>
     <div className="modal-actions">
       <button type="button" className="secondary-action" ref={cancel} onClick={onCancel}>Cancel</button>
-      <button type="button" className="danger-button" onClick={onConfirm}>{confirmLabel}</button>
+      <button type="button" className={destructive?'danger-button':'primary-action'} onClick={onConfirm}>{confirmLabel}</button>
     </div>
   </dialog>;
 }
