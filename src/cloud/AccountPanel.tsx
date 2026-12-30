@@ -11,7 +11,7 @@ import {
 } from './sync';
 import './account.css';
 
-interface Question {title:string;message:string;confirmLabel:string;uid:string;run:()=>void}
+interface Question {title:string;message:string;confirmLabel:string;destructive?:boolean;uid:string;run:()=>void}
 
 export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>void;onUserChange?:(user:User|null)=>void;onBusyChange?:(busy:boolean)=>void}){
   const [user,setUser]=useState<User|null>(null);
@@ -103,7 +103,7 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       confirmLabel:'Replace cloud progress',run:()=>void activate(choice)});
     else if(choice==='download'&&localCopyExists())ask({title:'Load saved account progress?',
       message:'This device’s guest progress will be backed up locally.',
-      confirmLabel:'Load account progress',run:()=>void activate(choice)});
+      confirmLabel:'Load account progress',destructive:false,run:()=>void activate(choice)});
     else void activate(choice);
   }
   async function activate(choice:'upload'|'download'){
@@ -163,7 +163,7 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       if(choice==='cloud')window.location.reload();
     });
   }
-  return <div className="account-panel">
+  return <><div className="account-panel">
     {!authLoaded&&<p>Checking account…</p>}
     {hasLink&&<form onSubmit={e=>{e.preventDefault();void completeLink();}}>
       <h3>Finish email sign-in</h3>
@@ -230,11 +230,13 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       </form>}
       <button className="account-quiet" disabled={busy} onClick={requestExit}>Sign out</button>
     </>}
-    {question&&question.uid===user?.uid&&<ConfirmDialog
-      title={question.title} message={question.message} confirmLabel={question.confirmLabel}
-      onCancel={()=>setQuestion(null)} onConfirm={()=>{setQuestion(null);question.run();}}/>}
     {error&&<p className="account-error" role="alert">{error}</p>}
     {notice&&<p className="account-notice" role="status">{notice}</p>}
     <p className="account-footnote">Guest learning works offline. Cloud sync uses your account and requires an internet connection. <a className="account-privacy" href="/privacy/">Privacy Policy</a></p>
-  </div>;
+  </div>
+    {/* Outside the panel, whose button and text styles must not reach the dialog. */}
+    {question&&question.uid===user?.uid&&<ConfirmDialog
+      title={question.title} message={question.message} confirmLabel={question.confirmLabel} destructive={question.destructive}
+      onCancel={()=>setQuestion(null)} onConfirm={()=>{setQuestion(null);question.run();}}/>}
+  </>;
 }
