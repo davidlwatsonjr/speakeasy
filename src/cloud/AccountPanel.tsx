@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {cloudApi} from './api';
+import {ConfirmDialog} from '../components/ConfirmDialog';
 import {
   authErrorMessage,cloudUrl,magicLinkEnabled,emailLinkPending,finishEmailLink,loginGoogle,logout,pendingEmail,
   requestEmailLink,subscribeAuth,type User
@@ -9,6 +10,8 @@ import {
   replaceLocal,restoreGuest,syncAccount,syncErrorMessage
 } from './sync';
 import './account.css';
+
+interface Question {title:string;message:string;confirmLabel:string;uid:string;run:()=>void}
 
 export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>void;onUserChange?:(user:User|null)=>void;onBusyChange?:(busy:boolean)=>void}){
   const [user,setUser]=useState<User|null>(null);
@@ -23,6 +26,8 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
   const [lookupFailed,setLookupFailed]=useState(false);
   const [lookupAttempt,retryLookup]=useState(0);
   const [hasRemote,setHasRemote]=useState<boolean|null>(null);
+  const [question,setQuestion]=useState<Question|null>(null);
+  const questionOpen=useRef(false);
   const sending=useRef(false);
   const syncBusy=useRef(false);
   const account=useMemo(()=>user&&cloudUrl?cloudApi(cloudUrl,()=>user.getIdToken()):null,[user]);
@@ -53,8 +58,13 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       .catch(()=>{if(!cancelled){setSyncState('offline');setLookupFailed(true)}});
     return()=>{cancelled=true};
   },[user,active,account,hasRemote,hasLink,remoteData,lookupAttempt]);
+  // Background sync waits while a question is open, so the copies being compared
+  // cannot change underneath the person answering.
+  questionOpen.current=question!==null;
+  // A question asked about one account or sync state must never act on another.
+  useEffect(()=>setQuestion(null),[user,syncState]);
   const syncNow=useCallback(async()=>{
-    if(!user||!account||!activatedAccount(user.uid)||syncBusy.current)return;
+    if(!user||!account||!activatedAccount(user.uid)||syncBusy.current||questionOpen.current)return;
     syncBusy.current=true;
     try{
       const status=await syncAccount(user.uid,account);
@@ -82,24 +92,38 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       ?e.message:authErrorMessage(e))}
     finally{setBusy(false);onBusyChange?.(false)}
   }
+  function ask(next:Omit<Question,'uid'>){
+    if(busy||!user)return;
+    setError('');setNotice('');
+    setQuestion({...next,uid:user.uid});
+  }
+  function chooseProgress(choice:'upload'|'download'){
+    if(choice==='upload'&&hasRemote)ask({title:'Replace cloud progress?',
+      message:'This will replace any cloud progress with this device’s progress.',
+      confirmLabel:'Replace cloud progress',run:()=>void activate(choice)});
+    else if(choice==='download'&&localCopyExists())ask({title:'Load saved account progress?',
+      message:'This device’s guest progress will be backed up locally.',
+      confirmLabel:'Load account progress',run:()=>void activate(choice)});
+    else void activate(choice);
+  }
   async function activate(choice:'upload'|'download'){
     if(!account||!user)return;
     await perform(async()=>{
-      if(choice==='upload'&&hasRemote){
-        if(!window.confirm('This will replace any cloud progress with this device’s progress. Continue?'))return;
-      }else if(choice==='download'&&localCopyExists()){
-        if(!window.confirm('Load saved account progress? This device’s guest progress will be backed up locally.'))return;
-      }
       await activateAccount(user.uid,account,choice);
       setActive(true);setSyncState('synced');
       // The app's React learning state must be rehydrated from the selected data.
       window.location.reload();
     });
   }
+  function requestExit(){
+    if(syncState==='conflict')ask({title:'Sign out with an unresolved conflict?',
+      message:'Both copies have changes and neither has been chosen yet.',
+      confirmLabel:'Sign out anyway',run:()=>void exitAccount()});
+    else void exitAccount();
+  }
   async function exitAccount(){
     await perform(async()=>{
       // Keep the signed-in copy in its account baseline until the next sign-in.
-      if(syncState==='conflict'&&!window.confirm('There is an unresolved sync conflict. Sign out anyway?'))return;
       if(active)cacheAccountData(user!.uid);
       await logout();
       restoreGuest();
@@ -123,11 +147,15 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
     });
     sending.current=false;
   }
+  function chooseCopy(choice:'local'|'cloud'){
+    ask(choice==='local'
+      ?{title:'Replace all cloud progress?',message:'This device’s copy will replace it. Other devices will receive it.',
+        confirmLabel:'Replace cloud progress',run:()=>void resolveConflict(choice)}
+      :{title:'Replace this device’s progress?',message:'The cloud copy will replace it. A local backup will be kept.',
+        confirmLabel:'Replace this device',run:()=>void resolveConflict(choice)});
+  }
   async function resolveConflict(choice:'local'|'cloud'){
     if(!account||!user)return;
-    if(!window.confirm(choice==='local'
-      ?'Replace all cloud progress with this device’s copy? Other devices will receive it.'
-      :'Replace this device’s progress with the cloud copy? A local backup will be kept.'))return;
     await perform(async()=>{
       if(choice==='local')await replaceCloud(user.uid,account);
       else await replaceLocal(user.uid,account);
@@ -168,8 +196,8 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       <p><strong>Signed in</strong>{user.email?' · '+user.email:''}</p>
       {active?(syncState==='conflict'&&<div className="account-conflict-actions">
         <p role="status">Sync conflict. Both copies have changes. Choose which version to retain.</p>
-        <button disabled={busy} onClick={()=>void resolveConflict('local')}>Keep this device</button>
-        <button disabled={busy} onClick={()=>void resolveConflict('cloud')}>Keep cloud copy</button>
+        <button disabled={busy} onClick={()=>chooseCopy('local')}>Keep this device</button>
+        <button disabled={busy} onClick={()=>chooseCopy('cloud')}>Keep cloud copy</button>
       </div>):<div className="account-choose">
         <strong>Choose which learning progress to use</strong>
         {lookupFailed?<>
@@ -178,10 +206,10 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
             onClick={()=>retryLookup(attempt=>attempt+1)}>Retry cloud connection</button>
         </>:hasRemote===null?<p role="status">Checking account data…</p>:<>
           <p>{hasRemote?'This account already has saved progress.':'No cloud progress found for this account.'}</p>
-          <button className="primary-action" disabled={busy} onClick={()=>void activate('download')}>
+          <button className="primary-action" disabled={busy} onClick={()=>chooseProgress('download')}>
             {hasRemote?'Continue with cloud progress':'Start with empty cloud progress'}
           </button>
-          <button className="secondary-action" disabled={busy} onClick={()=>void activate('upload')}>
+          <button className="secondary-action" disabled={busy} onClick={()=>chooseProgress('upload')}>
             Use this device’s progress
           </button>
           {canRestoreAccount(user.uid)&&<button className="secondary-action" disabled={busy}
@@ -200,8 +228,11 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
           onChange={e=>setEmail(e.target.value)}/>
         <button className="secondary-action" disabled={busy} type="submit">Send linking email</button>
       </form>}
-      <button className="account-quiet" disabled={busy} onClick={()=>void exitAccount()}>Sign out</button>
+      <button className="account-quiet" disabled={busy} onClick={requestExit}>Sign out</button>
     </>}
+    {question&&question.uid===user?.uid&&<ConfirmDialog
+      title={question.title} message={question.message} confirmLabel={question.confirmLabel}
+      onCancel={()=>setQuestion(null)} onConfirm={()=>{setQuestion(null);question.run();}}/>}
     {error&&<p className="account-error" role="alert">{error}</p>}
     {notice&&<p className="account-notice" role="status">{notice}</p>}
     <p className="account-footnote">Guest learning works offline. Cloud sync uses your account and requires an internet connection. <a className="account-privacy" href="/privacy/">Privacy Policy</a></p>
