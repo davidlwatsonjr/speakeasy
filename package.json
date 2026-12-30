@@ -10,7 +10,7 @@
     "test": "vitest run",
     "lint:a11y": "eslint src/main.tsx src/components/SymbolVisual.tsx src/components/DailyPractice.tsx",
     "test:account": "vite build --config scripts/account-fixture.config.mjs && node scripts/account-browser.mjs",
-    "test:a11y": "node scripts/a11y-browser.mjs && node scripts/pwa-practice-browser.mjs && npm run test:account",
+    "test:a11y": "node scripts/a11y-browser.mjs && node scripts/training-browser.mjs && node scripts/pwa-practice-browser.mjs && npm run test:account",
     "test:api": "node --test server/*.test.mjs",
     "test:release": "node scripts/test-release.mjs",
     "test:visual": "node scripts/visual-evidence.mjs"

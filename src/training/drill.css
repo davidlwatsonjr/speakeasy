@@ -1,0 +1,84 @@
+.drill{display:flex;flex-direction:column;gap:14px;flex:1 0 auto}
+.drill h2,.drill-results h2{margin:0;font:700 1.15rem/1.3 'Outfit Variable',sans-serif;color:#fff}
+.drill>*{flex-shrink:0}
+.drill-header{display:grid;gap:10px}
+.drill-header-row{display:flex;align-items:center;gap:10px;min-height:44px}
+.drill-header-row h2{flex:1;min-width:0}
+.drill-end{border:1px solid #7998ad;border-radius:9px;background:transparent;color:#e9f8ff;min-height:44px;padding:8px 14px;font-weight:700;font-size:.85rem}
+.drill-streak{display:inline-flex;align-items:center;gap:5px;color:#ffd58a;font-weight:800;font-size:.85rem;white-space:nowrap;animation:drill-pop .3s ease-out}
+.drill-track{display:flex;gap:3px}
+.drill-track span{flex:1;height:8px;border-radius:4px;background:#2b475b;transition:background .2s}
+.drill-track .clean{background:#6fe0cf}
+.drill-track .missed{background:repeating-linear-gradient(135deg,#f3b27a 0 3px,#8a5a38 3px 6px)}
+
+.drill-stage{position:relative;flex:1 0 auto;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px 12px;border-radius:16px;border:1px solid #3f6a80;background:radial-gradient(circle at 50% 38%,#24566a,#122c3f 68%);text-align:center}
+.drill .drill-stage:focus-visible{outline-offset:-4px}
+/* A drill and its results get the whole panel; leaving brings the switches back. */
+.learning-panel:has(.drill,.drill-results)>:is(.stage-head,.daily-entry,.morse-study-switch){display:none}
+.drill-stage.is-right{border-color:#7ce5d7;background:radial-gradient(circle at 50% 38%,#2a7568,#122c3f 70%)}
+.drill-stage.is-wrong{border-color:#f0a688}
+.drill-stage.is-wrong .drill-focus{animation:drill-shake .32s ease-in-out}
+.drill-line{margin:0!important;min-height:1.5em;font-weight:700;font-size:1rem!important;color:#eaf7ff!important}
+.drill-stage.is-wrong .drill-line{color:#ffd0bd!important}
+.drill-hint{margin:0!important;text-align:center;font-size:.8rem!important;color:#bcd3e2!important}
+.drill-hint kbd{font:inherit;font-weight:700;border:1px solid #6f8da1;border-radius:5px;padding:1px 6px;color:#fff}
+
+.drill-orb{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:#0f2636;border:3px solid #64c9bd;color:#fff}
+.drill-orb strong{font:800 3.6rem/1 'Outfit Variable',sans-serif;color:#fff;max-width:92vw}
+.drill-orb.is-word{width:auto;min-width:132px;max-width:100%;border-radius:66px;padding:0 28px}
+.drill-orb.is-word strong{font-size:clamp(1.3rem,7vw,2.2rem);overflow-wrap:anywhere}
+.is-right .drill-orb{background:#7ce5d7;border-color:#c9fff6}.is-right .drill-orb strong{color:#0b2f2e;animation:drill-pop .28s ease-out}
+.is-wrong .drill-orb{border-color:#f0a688}
+.drill-wave{display:flex;align-items:center;gap:6px;height:52px}
+.drill-wave i{width:7px;height:16px;border-radius:4px;background:#8cf0e1}
+.is-sounding .drill-wave i{animation:drill-wave .7s ease-in-out infinite alternate}
+.drill-wave i:nth-child(2){animation-delay:-.5s!important}.drill-wave i:nth-child(3){animation-delay:-.2s!important}.drill-wave i:nth-child(4){animation-delay:-.6s!important}.drill-wave i:nth-child(5){animation-delay:-.35s!important}
+.is-sounding .drill-orb::before,.is-sounding .drill-orb::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #7ce5d7;opacity:0;animation:drill-ring 1.5s ease-out infinite}
+.is-sounding .drill-orb::after{animation-delay:.75s}
+
+.drill-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:7px}
+.drill-keys button{min-height:50px;border:1px solid #4f7488;border-bottom-width:3px;border-radius:11px;background:#21425a;color:#fff;font:800 1.15rem 'Outfit Variable',sans-serif;padding:4px;touch-action:manipulation}
+.drill-keys button:active{transform:translateY(2px)}
+.drill-keys .right{background:#7ce5d7;border-color:#c9fff6;color:#0b2f2e}
+.drill-keys .tried{background:#182c3b;border-style:dashed;color:#a9bdca;text-decoration:line-through}
+.drill-keys .hint{border-color:#ffd58a;box-shadow:0 0 0 2px #ffd58a}
+.drill-word{display:flex;gap:9px}
+.drill-word input{min-width:0;flex:1;min-height:50px;border:1px solid #8caec0;border-radius:11px;background:#102b3e;color:#fff;padding:10px 14px;font-size:1.2rem;letter-spacing:.06em}
+
+.drill-chips{display:flex;flex-wrap:wrap;gap:6px}
+.drill-chips span{min-width:30px;padding:5px 8px;border-radius:8px;background:#28495e;color:#dff6f2;font-weight:800;font-size:.85rem;text-align:center}
+.drill-chips .new{background:#7ce5d7;color:#0b2f2e}
+.drill-passes{display:flex;align-items:center;gap:8px}
+.drill-passes i{width:14px;height:14px;border-radius:50%;border:2px solid #7ce5d7;flex:none}.drill-passes i.done{background:#7ce5d7}
+
+.drill-results{position:relative;display:grid;justify-items:center;gap:13px;text-align:center;overflow:hidden;padding:6px 2px}
+.drill-results h2:focus{outline:none!important}
+.drill-results>.drill-track,.drill-results>.drill-stats,.drill-results>.drill-actions{width:100%}
+.drill-score{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.drill-score svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.drill-score circle{fill:none;stroke:#2b475b;stroke-width:10}
+.drill-score circle+circle{stroke:#6fe0cf;animation:drill-fill .9s ease-out}
+.drill-score strong{font:800 2.3rem 'Outfit Variable',sans-serif;color:#fff}
+.drill-headline{margin:0!important;font:800 1.55rem/1.2 'Outfit Variable',sans-serif!important;color:#ffd58a!important}
+.drill-note{margin:0!important;max-width:46ch}
+.drill-stats{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.drill-stats div{display:flex;flex-direction:column-reverse;gap:3px;padding:11px 6px;border-radius:11px;background:#1b354a}
+.drill-stats dd{margin:0;font:800 1.25rem 'Outfit Variable',sans-serif;color:#fff}.drill-stats dt{font-size:.77rem;color:#bcd3e2}
+.drill-missed{margin:0!important}.drill-missed b{display:inline-block;margin:2px 3px;padding:3px 9px;border-radius:7px;background:#5a3b2c;color:#ffe0cd}
+.drill-actions{display:flex;gap:8px;flex-wrap:wrap}.drill-actions button{flex:1;min-height:46px}
+.drill-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.drill-confetti span{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;background:#7ce5d7;opacity:0;animation:drill-confetti 1.8s ease-in both}
+.drill-confetti span:nth-child(3n){background:#ffd58a}.drill-confetti span:nth-child(3n+1){background:#f3a48c}
+@keyframes drill-pop{from{transform:scale(.6)}60%{transform:scale(1.12)}}
+@keyframes drill-shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+@keyframes drill-wave{to{height:48px}}
+@keyframes drill-ring{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.55);opacity:0}}
+@keyframes drill-fill{from{stroke-dasharray:0 100}}
+@keyframes drill-confetti{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(480px) rotate(540deg)}}
+.enhanced-contrast .drill-stage,.enhanced-contrast .drill-orb,.enhanced-contrast .drill-stats div{background:#000;border-color:#fff}
+.enhanced-contrast .drill-track span{background:#000;border:1px solid #fff}.enhanced-contrast .drill-track .clean{background:#fff}
+.enhanced-contrast .drill-keys .hint,.enhanced-contrast .drill-keys .right{outline:3px solid #fff}
+.enhanced-contrast .drill-chips span,.enhanced-contrast .drill-missed b{background:#000;outline:1px solid #fff}
+.enhanced-contrast .drill-passes i.done{background:#fff}
+@media(max-height:700px),(max-width:380px){.drill{gap:10px}.drill-stage{min-height:190px;gap:10px;padding:12px 8px}.drill-orb{width:104px;height:104px}.drill-orb strong{font-size:2.8rem}}
+@media(forced-colors:active){.drill-track .clean{background:Highlight;forced-color-adjust:none}.drill-track span{border:1px solid ButtonText}}

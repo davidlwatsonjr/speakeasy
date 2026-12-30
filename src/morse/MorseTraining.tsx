@@ -1,15 +1,22 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,Headphones,Play,RotateCcw,Volume2} from 'lucide-react';
+import {AnswerKeys,DrillHeader,DrillResults,useDrillKeys} from '../training/DrillUI';
+import {answerFromKey,REVEAL_AFTER,type Mark} from '../training/drill';
+import {playTada,primeTada} from '../training/tada';
 import {HEAD_COPY_LEVELS,generateHeadCopy,unlockedHeadCopyLevels,listeningTrend,recommendedEffectiveWpm,type HeadCopyLevel} from './headCopy';
 import {DEFAULT_TIMING,type MorseTiming} from './audio/timing';
 import {scheduleTrainingAudio,stopTrainingAudio} from './audio/scheduler';
-import {lessonCharacters,recordTraining,accuracy,TOTAL_LESSONS,MIN_PROMPTS,missedCharacters,nextPracticeChar,type TrainingProgress,type TrainingSession} from './curriculum/lessons';
+import {lessonCharacters,recordTraining,qualifyKochSession,TOTAL_LESSONS,MIN_PROMPTS,missedCharacters,nextPracticeChar,type TrainingProgress,type TrainingSession} from './curriculum/lessons';
 import {readTrainingProgress,saveTrainingProgress} from './curriculum/progress';
 import './training.css';
 
 type Drill='koch'|'recognition'|'head-copy';
 type Screen='home'|'playing'|'results';
+/** loading: no tone yet. sounding: tone playing. listening: waiting for an answer. right: about to move on. */
+type Phase='loading'|'sounding'|'listening'|'right';
+/** Long enough to separate one answer from the next sound, short enough to keep the rhythm. */
+const NEXT_SOUND_MS=350;
 interface Attempt {expected:string;given:string;latencyMs:number;replays:number;correct:boolean}
 const TIMING_STORAGE='speakeasy:morse-timing:v1';
 function readTiming():MorseTiming{
@@ -43,21 +50,23 @@ export function MorseTraining(){
   const [headCopyLevel,setHeadCopyLevel]=useState<HeadCopyLevel>('short');
   const [targets,setTargets]=useState<string[]>([]);
   const [index,setIndex]=useState(0);
-  const [ready,setReady]=useState(false);
-  const [playing,setPlaying]=useState(false);
+  const [phase,setPhase]=useState<Phase>('loading');
   const [input,setInput]=useState('');
-  const [feedback,setFeedback]=useState<'correct'|'incorrect'|null>(null);
+  const [tried,setTried]=useState<string[]>([]);
   const [error,setError]=useState('');
   const [replays,setReplays]=useState(0);
   const [attempts,setAttempts]=useState<Attempt[]>([]);
   const [lastSession,setLastSession]=useState<TrainingSession|null>(null);
+  const [finished,setFinished]=useState(false);
   const audioTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const audioVersion=useRef(0);
   const readyAt=useRef(0);
   const startedAt=useRef(0);
   const answerRef=useRef<HTMLInputElement>(null);
-  const nextRef=useRef<HTMLButtonElement>(null);
-  const liveStats=useMemo(()=>({right:attempts.filter(a=>a.correct).length,total:attempts.length,replay:attempts.reduce((n,a)=>n+a.replays,0)}),[attempts]);
+  const rootRef=useRef<HTMLElement>(null);
+  const stageRef=useRef<HTMLDivElement>(null);
+  const early=useRef<string|null>(null);
+  const marks:Mark[]=attempts.map(a=>a.correct?'clean':'missed');
   const chars=lessonCharacters(progress.lesson);
   const unlocked=useMemo(()=>unlockedHeadCopyLevels(progress),[progress.lesson]);
   const headCopyAvailable=unlocked.length>0;
@@ -68,8 +77,7 @@ export function MorseTraining(){
   useEffect(()=>{saveTrainingProgress(progress)},[progress]);
   useEffect(()=>{try{localStorage.setItem(TIMING_STORAGE,JSON.stringify(timing))}catch{}},[timing]);
   useEffect(()=>()=>{audioVersion.current++;if(audioTimer.current)clearTimeout(audioTimer.current);stopTrainingAudio()},[]);
-  useEffect(()=>{if(screen==='playing'&&ready&&feedback===null)answerRef.current?.focus()},[ready,screen,feedback]);
-  useEffect(()=>{if(feedback!==null)nextRef.current?.focus()},[feedback]);
+  useEffect(()=>{if(screen==='playing')(drill==='head-copy'?answerRef:stageRef).current?.focus()},[screen,drill]);
 
   function cancelAudio(){
     audioVersion.current++;
@@ -77,65 +85,91 @@ export function MorseTraining(){
     audioTimer.current=null;
     stopTrainingAudio();
   }
-  async function play(text:string,repeat=false){
+  async function play(text:string,onEnd?:()=>void){
     cancelAudio();
     const version=audioVersion.current;
-    setReady(false);setPlaying(true);setError('');
-    if(repeat)setReplays(n=>n+1);
+    early.current=null;
+    setPhase('loading');setError('');
     try{
       const duration=await scheduleTrainingAudio(text,timing);
       if(version!==audioVersion.current)return;
+      setPhase('sounding');
       audioTimer.current=setTimeout(()=>{
         if(version!==audioVersion.current)return;
-        setPlaying(false);setReady(true);readyAt.current=performance.now();
+        setPhase('listening');readyAt.current=performance.now();
+        onEnd?.();
       },duration);
     }catch(e){
       if(version!==audioVersion.current)return;
-      setPlaying(false);setError(e instanceof Error?e.message:'Audio playback failed.');
+      setError(e instanceof Error?e.message:'Audio playback failed.');
     }
+  }
+  // Timers outlive the render that set them, so they always call the current handlers.
+  const handlers=useRef({answer,advance});
+  handlers.current={answer,advance};
+  /** A key pressed during the sound is held until it ends, so a quick answer is never lost. */
+  function playPrompt(text:string){
+    void play(text,()=>{if(early.current)handlers.current.answer(early.current);});
+  }
+  function replay(){
+    if(phase==='right')return;
+    setReplays(n=>n+1);
+    setAttempts(all=>all.map((a,i)=>i===index?{...a,replays:a.replays+1}:a));
+    playPrompt(targets[index]);
   }
   function start(kind:Drill){
     const next=targetsFor(kind,progress,selectedHeadCopyLevel);
     if(!next.length)return;
+    primeTada();
     cancelAudio();setDrill(kind);setTargets(next);setIndex(0);setAttempts([]);
-    setInput('');setReplays(0);setReady(false);setFeedback(null);
-    setError('');startedAt.current=Date.now();setScreen('playing');
-    void play(next[0]);
+    setInput('');setReplays(0);setTried([]);setFinished(false);
+    startedAt.current=Date.now();setScreen('playing');
+    playPrompt(next[0]);
   }
+  function pick(value:string){
+    if(phase==='sounding')early.current=value;
+    else if(phase==='listening')answer(value);
+  }
+  /** Right: the next sound is the reward. Wrong: silence, so a repeat is never mistaken for a new prompt. */
   function answer(value:string){
-    if(!ready||feedback!==null||!targets[index])return;
     const expected=targets[index];
-    const given=value.trim().toUpperCase();
-    if(!given)return;
-    const correct=expected===given.replace(/\s+/g,' ');
-    const latencyMs=Math.max(0,Math.round(performance.now()-readyAt.current));
-    setAttempts(a=>[...a,{expected,given,correct,replays,latencyMs}]);
-    setFeedback(correct?'correct':'incorrect');
-    setReady(false);
-    setInput('');
+    const given=value.trim().toUpperCase().replace(/\s+/g,' ');
+    if(!expected||!given)return;
+    const correct=expected===given;
+    if(attempts.length===index){
+      const latencyMs=Math.max(0,Math.round(performance.now()-readyAt.current));
+      setAttempts(all=>[...all,{expected,given,correct,replays,latencyMs}]);
+    }
+    if(correct){
+      setPhase('right');
+      audioTimer.current=setTimeout(()=>handlers.current.advance(),NEXT_SOUND_MS);
+    }else{
+      setTried(all=>all.includes(given)?all:[...all,given]);
+      answerRef.current?.select();
+    }
   }
-  function finish(all:Attempt[]){
+  function advance(){
+    const nextIndex=index+1;
+    if(nextIndex>=targets.length){finish(true);return;}
+    setIndex(nextIndex);setInput('');setTried([]);setReplays(0);
+    playPrompt(targets[nextIndex]);
+  }
+  function finish(complete:boolean){
     cancelAudio();
     const session:TrainingSession={
-      id:Date.now(),kind:drill,lesson:progress.lesson,asked:all.length,
-      correct:all.filter(a=>a.correct).length,
-      replays:all.reduce((n,a)=>n+a.replays,0),
+      id:Date.now(),kind:drill,lesson:progress.lesson,asked:attempts.length,
+      correct:attempts.filter(a=>a.correct).length,
+      replays:attempts.reduce((n,a)=>n+a.replays,0),
       durationMs:Date.now()-startedAt.current,
       characterWpm:timing.characterWpm,effectiveWpm:timing.effectiveWpm
     };
-    setProgress(p=>recordTraining(p,session,all.map(a=>({expected:a.expected,given:a.given,latencyMs:a.latencyMs}))));
-    setLastSession(session);setScreen('results');setFeedback(null);
-  }
-  function next(){
-    if(feedback===null)return;
-    const nextIndex=index+1;
-    if(nextIndex>=targets.length){finish(attempts);return;}
-    setIndex(nextIndex);setInput('');setFeedback(null);setReplays(0);
-    void play(targets[nextIndex]);
+    const updated=recordTraining(progress,session,attempts.map(a=>({expected:a.expected,given:a.given,latencyMs:a.latencyMs})));
+    setProgress(updated);setLastSession(session);setFinished(complete);setScreen('results');
+    if(complete)playTada(timing.volume,updated.lesson>progress.lesson);
   }
   function leave(){
     cancelAudio();
-    if(screen==='playing'&&attempts.length)finish(attempts);
+    if(attempts.length)finish(false);
     else setScreen('home');
   }
   function change<K extends keyof MorseTiming>(key:K,value:MorseTiming[K]){
@@ -146,17 +180,28 @@ export function MorseTraining(){
       return n;
     });
   }
+  useDrillKeys(rootRef,screen==='playing'&&drill!=='head-copy',event=>{
+    if(event.key===' '){event.preventDefault();replay();return;}
+    const symbol=answerFromKey(event.key,chars);
+    if(symbol){event.preventDefault();pick(symbol);}
+  });
+  const target=targets[index]??'';
+  const revealed=tried.length>=REVEAL_AFTER&&phase!=='right';
+  const missMessage=!tried.length||phase==='right'?'':revealed
+    ?`It’s ${target}. ${drill==='head-copy'?'Type it':'Press '+target} to go on.`
+    :`Not ${tried[tried.length-1]}. Try again.`;
   const failed=missedCharacters(progress).filter(item=>item.asked>=2).slice(0,5);
-  return <section className="morse-training" aria-label="Morse training">
+  return <section ref={rootRef} className="morse-training" aria-label="Morse training">
     {screen==='home'&&<>
       <div className="morse-training-heading"><div>
         <h2>Morse Training</h2>
         <p>Learn to recognize Morse by sound, not by counting dots and dashes.</p>
       </div><span className="morse-lesson-badge">Lesson {progress.lesson}/{TOTAL_LESSONS}</span></div>
       <div className="morse-training-level">
-        <div className="morse-training-level-row"><strong>Current Koch lesson</strong><span>{chars.join(' ')}</span></div>
+        <div className="morse-training-level-row"><strong>Current Koch lesson</strong></div>
+        <div className="drill-chips">{chars.map((char,i)=><span key={char} className={i===chars.length-1?'new':''}>{char}</span>)}</div>
         <div className="morse-training-meter" aria-hidden="true"><span style={{width:(progress.lesson/TOTAL_LESSONS*100)+'%'}}/></div>
-        <p>{progress.qualifyingPasses} of 2 qualifying sessions at 90% accuracy completed. Each session contains 20 characters.</p>
+        <p className="drill-passes">{[1,2].map(n=><i key={n} className={progress.qualifyingPasses>=n?'done':''} aria-hidden="true"/>)}{progress.qualifyingPasses} of 2 qualifying sessions at 90% accuracy completed. Each session contains 20 characters.</p>
       </div>
       <div className="morse-training-cards">
         <div className="morse-training-option"><div><strong>Koch lessons</strong><p>Listen and identify {chars.length} learned characters. Two accurate sessions unlock the next character.</p></div>
@@ -212,60 +257,49 @@ export function MorseTraining(){
       </div>}
       {failed.length>0&&<div className="morse-weakness"><h3>Characters to revisit</h3><p>{failed.map(item=>item.char+' ('+item.accuracy+'%)').join(' · ')}</p></div>}
     </>}
-    {screen==='playing'&&<div className="morse-training-player">
-      <div className="morse-training-heading">
-        <div><h2>{drill==='koch'?'Koch listening':drill==='recognition'?'Instant recognition':'Head copy'}</h2>
-          <p>Prompt {index+1} of {targets.length} · {accuracy(liveStats.right,liveStats.total)}% correct{drill==='head-copy'?' · '+HEAD_COPY_LEVELS[selectedHeadCopyLevel].label:''}</p></div>
-        <button className="morse-quiet-button" onClick={leave}>End session</button>
-      </div>
-      <div className="morse-audio-prompt">
-        <Headphones size={48} aria-hidden="true"/>
-        <strong>{playing?'Listening…':feedback!==null?'Answer received':ready?'What did you hear?':'Preparing audio…'}</strong>
-        <span>{timing.characterWpm} character WPM · {timing.effectiveWpm} effective WPM</span>
-        <button type="button" className="secondary-action" disabled={feedback!==null}
-          onClick={()=>void play(targets[index],true)}><RotateCcw size={17}/> Replay {replays>0?'('+replays+')':''}</button>
-      </div>
-      {error&&<p role="alert" className="morse-audio-error">{error}</p>}
-      {feedback===null?<div className="morse-answer-form">
-        <label htmlFor="morse-answer">Your answer</label>
-        <div className="morse-answer-row">
-          <input ref={answerRef} id="morse-answer" value={input} disabled={!ready}
-            aria-describedby="morse-answer-hint"
-            onChange={e=>{
-              const v=e.target.value.toUpperCase().replace(/[^A-Z0-9.,?/@ ]/g,'').replace(/ +/g,' ').slice(0,16);
-              setInput(v);
-              if(drill!=='head-copy'&&v)answer(v.slice(0,1));
-            }}
-            onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();answer(input);}}}
-            maxLength={drill==='head-copy'?16:1} autoCapitalize="characters" autoComplete="off" spellCheck={false}
-            placeholder={drill==='head-copy'?'Type the word':'Type the character'}/>
-          {drill==='head-copy'&&<button className="primary-action" disabled={!ready||!input.trim()} onClick={()=>answer(input)}>Check</button>}
+    {screen==='playing'&&<div className="drill">
+      <DrillHeader title={drill==='koch'?'Koch listening':drill==='recognition'?'Instant recognition':'Head copy'}
+        marks={marks} total={targets.length} endLabel="End session" onEnd={leave}/>
+      <div ref={stageRef} tabIndex={drill==='head-copy'?undefined:0} role={drill==='head-copy'?'group':'application'}
+        aria-label={drill==='head-copy'?'Listening':'Listening. Type each character you hear. Space replays.'}
+        className={'drill-stage '+(phase==='right'?'is-right':phase==='sounding'?'is-sounding':tried.length?'is-wrong':'')}>
+        <div key={tried.length} className={'drill-focus drill-orb'+(drill==='head-copy'&&(phase==='right'||revealed)?' is-word':'')}>
+          {phase==='right'||revealed?<strong>{target}</strong>
+            :phase==='listening'?<strong aria-hidden="true">?</strong>
+            :<div className="drill-wave" aria-hidden="true"><i/><i/><i/><i/><i/></div>}
         </div>
-        <p id="morse-answer-hint">The symbols are intentionally hidden. Listen for the rhythm.</p>
-      </div>:<div className={'morse-feedback '+(feedback==='correct'?'is-correct':'is-incorrect')} role="status">
-        <strong>{feedback==='correct'?'Correct':'Not quite'}</strong>
-        <span>It was {targets[index]} · {attempts[attempts.length-1]?.latencyMs} ms response · {replays} replays</span>
-        <button ref={nextRef} className="primary-action" onClick={next}>
-          {index+1===targets.length?'View results':'Next sound'} <ArrowRight size={16}/>
-        </button>
-      </div>}
-    </div>}
-    {screen==='results'&&lastSession&&<div className="morse-training-results">
-      <h2>{lastSession.kind==='koch'?'Koch lesson':'Practice'} complete</h2>
-      <div className="morse-result-stats">
-        <div><strong>{accuracy(lastSession.correct,lastSession.asked)}%</strong><span>Accuracy</span></div>
-        <div><strong>{lastSession.correct}/{lastSession.asked}</strong><span>Correct</span></div>
-        <div><strong>{lastSession.replays}</strong><span>Replays</span></div>
-        <div><strong>{lastSession.asked?Math.round(attempts.reduce((sum,a)=>sum+a.latencyMs,0)/lastSession.asked):0} ms</strong><span>Avg. response</span></div>
+        <p className="drill-line" aria-hidden="true">{phase==='right'?'Yes!':missMessage||(phase==='listening'?'What did you hear?':'Listen…')}</p>
+        <button type="button" className="secondary-action" onMouseDown={e=>e.preventDefault()} onClick={replay}>
+          <RotateCcw size={17}/> Replay{replays>0?' ('+replays+')':''}</button>
       </div>
-      {lastSession.kind==='koch'&&<p className="morse-lesson-note">{progress.lesson>lastSession.lesson?'Lesson unlocked!':
-        lastSession.correct/Math.max(1,lastSession.asked)>=.9
-          ?'Qualifying session recorded. Two passing sessions unlock each lesson.'
-          :'Keep practicing this character set until recognition is consistent.'}</p>}
-      <div className="morse-training-result-actions">
-        <button className="secondary-action" onClick={()=>setScreen('home')}>Training home</button>
-        <button className="primary-action" onClick={()=>start(lastSession.kind)}>Practice again</button>
-      </div>
+      <span className="sr-only" role="status">{missMessage}</span>
+      {error&&<p role="alert" className="morse-audio-error">{error}</p>}
+      {drill==='head-copy'?<>
+        <form className="drill-word" onSubmit={e=>{e.preventDefault();if(phase==='listening'){if(input.trim())answer(input);else replay();}}}>
+          <input ref={answerRef} aria-label="Your answer" value={input} readOnly={phase!=='listening'}
+            onChange={e=>setInput(e.target.value.toUpperCase().replace(/[^A-Z0-9.,?/ ]/g,'').replace(/ +/g,' ').slice(0,16))}
+            maxLength={16} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Type what you heard"/>
+          <button className="primary-action" disabled={phase!=='listening'||!input.trim()}>Check</button>
+        </form>
+        <p className="drill-hint"><kbd>Enter</kbd> checks, or replays when the box is empty</p>
+      </>:<>
+        <AnswerKeys symbols={chars} tried={tried} right={phase==='right'?target:null} hint={revealed?target:null} onPick={pick}/>
+        <p className="drill-hint">Type what you hear. A right answer plays the next sound; a wrong one stays silent. <kbd>Space</kbd> replays.</p>
+      </>}
     </div>}
+    {screen==='results'&&lastSession&&<DrillResults
+      title={(lastSession.kind==='koch'?'Koch lesson ':'Practice ')+(finished?'complete':'ended early')}
+      marks={marks} total={targets.length} celebrate={finished} unlocked={progress.lesson>lastSession.lesson}
+      note={lastSession.kind!=='koch'?'Only your first answer to each sound counts.'
+        :progress.lesson>lastSession.lesson?'Your next session adds '+chars[chars.length-1]+'.'
+        :!finished?'Finish all '+MIN_PROMPTS+' sounds for the session to count toward the next lesson.'
+        :qualifyKochSession(lastSession)?'Qualifying session recorded. Two in a row unlock the next lesson.'
+        :'Reach 90% on first answers, twice in a row, to unlock the next character.'}
+      stats={[{label:'Replays',value:String(lastSession.replays)},
+        {label:'Avg. response',value:(attempts.reduce((sum,a)=>sum+a.latencyMs,0)/Math.max(1,attempts.length)/1000).toFixed(1)+'s'}]}
+      missed={attempts.filter(a=>!a.correct).map(a=>a.expected)}>
+      <button className="secondary-action" onClick={()=>setScreen('home')}>Training home</button>
+      <button className="primary-action" onClick={()=>start(lastSession.kind)}>{progress.lesson>lastSession.lesson?'Next lesson':'Practice again'} <ArrowRight size={16}/></button>
+    </DrillResults>}
   </section>;
 }

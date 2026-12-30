@@ -1,30 +1,36 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,Check,RotateCcw} from 'lucide-react';
+import {ArrowRight,RotateCcw} from 'lucide-react';
 import {BrailleCell,SymbolVisual} from '../components/SymbolVisual';
 import {brailleFor,courseById} from '../data/courses';
+import {describeSymbol} from '../lib/accessibility';
+import {AnswerKeys,DrillHeader,DrillResults,useDrillKeys} from '../training/DrillUI';
+import {answerFromKey,REVEAL_AFTER,type Mark} from '../training/drill';
+import {playTada,primeTada} from '../training/tada';
 import {recallLevels,type RecallDifficulty} from '../lib/wordRecall';
 import {GUIDED_LESSONS,GUIDED_QUESTIONS,makeQuestions,expectedDots,dotsMatch,type GuidedCourse,type GuidedQuestion} from './curriculum';
 import {readGuided,saveGuided,completeGuided,errorsToReview,type GuidedAttempt,type GuidedProgress} from './progress';
 import './guided.css';
 
 type View='home'|'quiz'|'results';
-export function GuidedTraining({course}:{course:GuidedCourse}){
+/** The right answer stays up briefly: here, unlike Morse, seeing it is part of the lesson. */
+const NEXT_PROMPT_MS=650;
+export function GuidedTraining({course,volume}:{course:GuidedCourse;volume:number}){
   const [progress,setProgress]=useState<GuidedProgress>(()=>readGuided(course));
   const [view,setView]=useState<View>('home');
   const [questions,setQuestions]=useState<GuidedQuestion[]>([]);
   const [index,setIndex]=useState(0);
   const [answer,setAnswer]=useState('');
   const [dots,setDots]=useState<number[]>([]);
-  const [feedback,setFeedback]=useState<boolean|null>(null);
+  const [right,setRight]=useState(false);
+  const [tried,setTried]=useState<string[]>([]);
   const [attempts,setAttempts]=useState<GuidedAttempt[]>([]);
   const [lastResult,setLastResult]=useState<{correct:number;total:number;promoted:boolean}|null>(null);
   const [pace,setPace]=useState<RecallDifficulty|'manual'>('manual');
   const [letter,setLetter]=useState<number|null>(null);
   const playbackRef=useRef<HTMLButtonElement>(null);
-  const dotRef=useRef<HTMLButtonElement>(null);
-  const resultsRef=useRef<HTMLHeadingElement>(null);
+  const rootRef=useRef<HTMLElement>(null);
+  const stageRef=useRef<HTMLDivElement>(null);
   const answerRef=useRef<HTMLInputElement>(null);
-  const nextRef=useRef<HTMLButtonElement>(null);
   const askedAt=useRef(0);
   const lessons=GUIDED_LESSONS[course];
   const lesson=lessons[progress.lessonIndex];
@@ -32,18 +38,22 @@ export function GuidedTraining({course}:{course:GuidedCourse}){
   const isRecall=current?.activity==='recall-word';
   const isWord=isRecall||current?.activity==='read-word';
   const playing=isRecall&&letter!==null;
-  const correct=attempts.filter(a=>a.correct).length;
+  const marks:Mark[]=attempts.map(a=>a.correct?'clean':'missed');
   const errors=errorsToReview(progress.history).slice(0,4);
   useEffect(()=>{saveGuided(course,progress)},[course,progress]);
   useEffect(()=>{
-    if(view==='quiz'&&feedback===null){
-      if(playing)playbackRef.current?.focus();
-      else if(current?.activity==='compose')dotRef.current?.focus();
-      else answerRef.current?.focus();
-      askedAt.current=performance.now();
-    }else if(view==='quiz'&&feedback!==null)nextRef.current?.focus();
-    else if(view==='results')resultsRef.current?.focus();
-  },[view,index,feedback,current?.activity,playing]);
+    if(view!=='quiz')return;
+    if(playing)playbackRef.current?.focus();
+    else (isWord?answerRef:stageRef).current?.focus();
+    askedAt.current=performance.now();
+  },[view,index,isWord,playing]);
+  const advance=useRef(next);
+  advance.current=next;
+  useEffect(()=>{
+    if(!right)return;
+    const timer=window.setTimeout(()=>advance.current(),NEXT_PROMPT_MS);
+    return ()=>window.clearTimeout(timer);
+  },[right]);
   useEffect(()=>{
     if(!playing||!current||letter===null||pace==='manual')return;
     const timer=window.setTimeout(()=>{
@@ -52,35 +62,61 @@ export function GuidedTraining({course}:{course:GuidedCourse}){
     return ()=>window.clearTimeout(timer);
   },[playing,current,letter,pace]);
   function begin(){
+    primeTada();
     setQuestions(makeQuestions(course,progress.lessonIndex,Math.random,errors.map(item=>item.symbol)));
     setLetter(lesson.activity==='recall-word'?0:null);
-    setIndex(0);setAnswer('');setDots([]);setFeedback(null);setAttempts([]);
+    setIndex(0);setAnswer('');setDots([]);setRight(false);setTried([]);setAttempts([]);
     setLastResult(null);setView('quiz');
   }
-  function submit(){
-    if(!current||feedback!==null||playing)return;
-    const response=current.activity==='compose' ? dots.join(',') : answer.trim().toUpperCase();
-    if(current.activity!=='compose'&&!response)return;
-    const ok=current.activity==='compose'
-      ? dotsMatch(expectedDots(current.symbol),dots)
-      : response===current.symbol;
-    setAttempts(items=>[...items,{symbol:current.symbol,given:response,correct:ok,
+  function submit(value:string){
+    if(!current||right||playing)return;
+    const composing=current.activity==='compose';
+    const response=value.trim().toUpperCase();
+    if(!response)return;
+    const ok=composing?dotsMatch(expectedDots(current.symbol),dots):response===current.symbol;
+    // Only the first answer is graded; the prompt stays until it is answered.
+    if(attempts.length===index)setAttempts(items=>[...items,{symbol:current.symbol,given:response,correct:ok,
       responseMs:Math.max(0,Math.round(performance.now()-askedAt.current))}]);
-    setFeedback(ok);
+    if(ok)setRight(true);
+    else{
+      setTried(items=>items.includes(response)?items:[...items,response]);
+      answerRef.current?.select();
+    }
   }
   function next(){
-    if(feedback===null)return;
     if(index+1>=questions.length){
       const result={when:Date.now(),lessonId:lesson.id,correct:attempts.filter(a=>a.correct).length,
         total:attempts.length,attempts};
       const nextProgress=completeGuided(course,progress,result);
-      setLastResult({correct:result.correct,total:result.total,promoted:nextProgress.lessonIndex>progress.lessonIndex});
-      setProgress(nextProgress);setView('results');return;
+      const promoted=nextProgress.lessonIndex>progress.lessonIndex;
+      setLastResult({correct:result.correct,total:result.total,promoted});
+      setProgress(nextProgress);setView('results');setRight(false);
+      playTada(volume,promoted);return;
     }
-    setLetter(isRecall?0:null);setIndex(n=>n+1);setAnswer('');setDots([]);setFeedback(null);
+    setLetter(isRecall?0:null);setIndex(n=>n+1);setAnswer('');setDots([]);setRight(false);setTried([]);
   }
+  function toggleDot(dot:number){
+    if(!right)setDots(p=>p.includes(dot)?p.filter(n=>n!==dot):[...p,dot].sort());
+  }
+  useDrillKeys(rootRef,view==='quiz'&&!isWord,event=>{
+    if(current?.activity==='compose'){
+      if(/^[1-6]$/.test(event.key))toggleDot(Number(event.key));
+      else if(event.key==='Enter')submit(dots.join(','));
+      else return;
+      event.preventDefault();return;
+    }
+    const symbol=answerFromKey(event.key,lesson.symbols);
+    if(symbol){event.preventDefault();submit(symbol);}
+  });
+  const composing=current?.activity==='compose';
+  const revealed=tried.length>=REVEAL_AFTER&&!right;
+  const motion=course==='asl'&&!isWord?courseById.asl.cards.find(c=>c.label===current?.symbol)?.motion:undefined;
+  const missMessage=!current||!tried.length||right?'':revealed
+    ?composing?current.symbol+' is dots '+expectedDots(current.symbol).join(', ')+'.'
+      :'It’s '+current.symbol+'.'+(motion?' '+motion:'')
+    :composing?'Not quite. Adjust the dots and check again.':'Not '+tried[tried.length-1]+'. Look again.';
   const label=course==='asl'?'ASL Fingerspelling':'Visual Braille';
-  return <section className="guided-training" aria-label={label+' guided curriculum'}>
+  return <section ref={rootRef} className="guided-training" aria-label={label+' guided curriculum'}>
     {view==='home'&&<>
       <div className="guided-header"><div><h2>{label} Training</h2>
         <p>{course==='braille'?'Learn to interpret visual six-dot Braille patterns. This does not teach tactile reading.':
@@ -98,8 +134,8 @@ export function GuidedTraining({course}:{course:GuidedCourse}){
             <option value="manual">One handshape at a time</option>
             {Object.entries(recallLevels).map(([value,level])=><option key={value} value={value}>{level.label}</option>)}
           </select>
-        </label>:lesson.activity!=='read-word'&&<p className="guided-lesson-characters">This lesson: {lesson.symbols.join(' ')}</p>}
-        <p className="guided-pass-note">{progress.qualifyingPasses===2?'Lesson mastered':progress.qualifyingPasses+' of 2 passing sessions (90% accuracy or higher)'} · {GUIDED_QUESTIONS} prompts each</p>
+        </label>:lesson.activity!=='read-word'&&<div className="drill-chips">{lesson.symbols.map(symbol=><span key={symbol}>{symbol}</span>)}</div>}
+        <p className="guided-pass-note drill-passes">{[1,2].map(n=><i key={n} className={progress.qualifyingPasses>=n?'done':''} aria-hidden="true"/>)}{progress.qualifyingPasses===2?'Lesson mastered':progress.qualifyingPasses+' of 2 passing sessions (90% accuracy or higher)'} · {GUIDED_QUESTIONS} prompts each</p>
         <button className="primary-action" onClick={begin}>Start lesson <ArrowRight size={17}/></button>
       </div>
       <div className="guided-milestones">
@@ -114,13 +150,14 @@ export function GuidedTraining({course}:{course:GuidedCourse}){
         ?'ASL letters J and Z involve movement; illustrations are reference aids, not a substitute for instruction from fluent signers.'
         :'This is visual Braille learning. Tactile proficiency requires actual raised-dot materials and practice.'}</p>
     </>}
-    {view==='quiz'&&current&&<>
-      <div className="guided-quiz-top"><div><h2>{lesson.title}</h2><p>Question {index+1} of {questions.length} · {correct} correct</p></div>
-        <button className="guided-end" onClick={()=>{setView('home');setFeedback(null);setLetter(null);}}>End lesson</button>
-      </div>
-      <div className="guided-meter" role="progressbar" aria-label="Guided lesson questions completed" aria-valuemin={0}
-        aria-valuemax={questions.length} aria-valuenow={index}><span style={{width:index/questions.length*100+'%'}}/></div>
-      <div className="guided-prompt">
+    {view==='quiz'&&current&&<div className="drill">
+      <DrillHeader title={lesson.title} marks={marks} total={questions.length} endLabel="End lesson"
+        onEnd={()=>{setView('home');setRight(false);setLetter(null);}}/>
+      <div key={index} ref={stageRef} tabIndex={isWord?undefined:0} role={isWord?'group':'application'}
+        aria-label={isWord?'Word prompt':composing?`Build the Braille cell for ${current.symbol}. Keys 1 to 6 toggle dots; Enter checks.`
+          :`Which character? ${describeSymbol(course,current.symbol)}. Type your answer.`}
+        className={'drill-stage guided-prompt '+(right?'is-right':tried.length?'is-wrong':'')}>
+        <div key={tried.length} className="drill-focus guided-focus">
         {current.activity==='read-word'?<>
           <span className="guided-prompt-caption">READ THE BRAILLE WORD</span>
           <div className="guided-word-cells" role="group" aria-label="Braille word">
@@ -143,45 +180,45 @@ export function GuidedTraining({course}:{course:GuidedCourse}){
           <span className="guided-prompt-caption">BUILD THE BRAILLE CELL FOR</span>
           <strong className="guided-target">{current.symbol}</strong>
           <BrailleCell dots={dots}/>
-          <small>Toggle the six raised dots. Dots are numbered left 1–3, right 4–6.</small>
         </>}
+        </div>
+        {!playing&&<p className="drill-line" aria-hidden="true">{right?current.symbol+' — yes!':missMessage}</p>}
       </div>
-      {feedback===null&&isRecall&&<div className="guided-playback">
+      <span className="sr-only" role="status">{missMessage||(composing&&!right&&dots.length?'Dots '+dots.join(', '):'')}</span>
+      {!right&&isRecall&&<div className="guided-playback">
         {playing&&letter!==null?pace==='manual'?
           <button ref={playbackRef} className="secondary-action" onClick={()=>setLetter(letter+1<current.symbol.length?letter+1:null)}>
             {letter+1<current.symbol.length?'Next handshape':'Enter word'}
           </button>:<button ref={playbackRef} className="secondary-action" onClick={()=>setPace('manual')}>Pause playback</button>:
           <button className="secondary-action" onClick={()=>setLetter(0)}><RotateCcw size={16}/> Replay word</button>}
       </div>}
-      {feedback===null?current.activity!=='compose'?(!playing&&<form className="guided-answer" onSubmit={e=>{e.preventDefault();submit();}}>
-        <label htmlFor="guided-answer">{isWord?'Type the word':'Type the character'}</label>
-        <div><input ref={answerRef} id="guided-answer" value={answer} maxLength={isWord?9:1} autoCapitalize="characters"
-          autoComplete="off" spellCheck={false} onChange={e=>setAnswer(e.target.value.toUpperCase().replace(isWord?/[^A-Z]/g:/[^A-Z0-9]/g,''))}/>
-          <button className="primary-action" type="submit" disabled={!answer}>Check</button></div>
-      </form>):<div className="guided-compose" role="group" aria-label="Choose raised dots">
-        <div className="guided-dot-choices">{[1,4,2,5,3,6].map(num=><button type="button" key={num} ref={num===1?dotRef:undefined} aria-pressed={dots.includes(num)}
-          className={dots.includes(num)?'pressed':''} onClick={()=>setDots(p=>p.includes(num)?p.filter(n=>n!==num):[...p,num].sort())}>
+      {current.activity==='recognize'?<>
+        <AnswerKeys symbols={lesson.symbols} tried={tried} right={right?current.symbol:null} hint={revealed?current.symbol:null} onPick={submit}/>
+        <p className="drill-hint">Type or tap your answer. A right answer moves straight on.</p>
+      </>:composing?<div className="guided-compose" role="group" aria-label="Choose raised dots">
+        <div className="guided-dot-choices">{[1,4,2,5,3,6].map(num=><button type="button" key={num} aria-pressed={dots.includes(num)}
+          className={dots.includes(num)?'pressed':''} onMouseDown={e=>e.preventDefault()} onClick={()=>toggleDot(num)}>
           Dot {num}</button>)}</div>
-        <button className="primary-action" onClick={submit}>Check cell</button>
-        <button className="secondary-action" onClick={()=>setDots([])}><RotateCcw size={16}/> Clear dots</button>
-      </div>:<div className={'guided-feedback '+(feedback?'correct':'incorrect')} role="status">
-        <strong>{feedback?'Correct':'Not quite'}</strong>
-        <span>{current.activity==='compose'
-          ? 'The correct cell for '+current.symbol+' contains dots '+expectedDots(current.symbol).join(', ')+'.'
-          : 'The answer was '+current.symbol+'.'}
-          {course==='asl'&&courseById.asl.cards.find(c=>c.label===current.symbol)?.motion
-            ? ' '+courseById.asl.cards.find(c=>c.label===current.symbol)?.motion :''}</span>
-        <button ref={nextRef} className="primary-action" onClick={next}>{index+1>=questions.length?'View results':'Next'} <ArrowRight size={16}/></button>
-      </div>}
-    </>}
-    {view==='results'&&lastResult&&<>
-      <h2 ref={resultsRef} tabIndex={-1}>Lesson results</h2>
-      <div className="guided-result"><strong>{lastResult.correct}/{lastResult.total}</strong><span>Correct · {Math.round(lastResult.correct/lastResult.total*100)}% accuracy</span></div>
-      <p>{lastResult.promoted?'New lesson unlocked!':
-        progress.qualifyingPasses===2?'Lesson mastered.':lastResult.correct/lastResult.total>=.9?'Passing session recorded. Two successful sessions unlock the next lesson.':
-        'Keep practicing these patterns. Another accurate session can improve recognition.'}</p>
-      <div className="guided-result-actions"><button className="secondary-action" onClick={()=>setView('home')}>Training home</button>
-        <button className="primary-action" onClick={begin}><Check size={16}/> Practice again</button></div>
-    </>}
+        <div className="guided-compose-actions">
+        <button className="primary-action" disabled={!dots.length||right} onMouseDown={e=>e.preventDefault()} onClick={()=>submit(dots.join(','))}>Check cell</button>
+        <button className="secondary-action" onMouseDown={e=>e.preventDefault()} onClick={()=>{if(!right)setDots([]);}}><RotateCcw size={16}/> Clear dots</button>
+        </div>
+        <p className="drill-hint">Keys <kbd>1</kbd>–<kbd>6</kbd> toggle dots, <kbd>Enter</kbd> checks</p>
+      </div>:!playing&&<form className="drill-word" onSubmit={e=>{e.preventDefault();submit(answer);}}>
+        <input ref={answerRef} aria-label="Type the word" placeholder="Type the word" value={answer} readOnly={right} maxLength={9} autoCapitalize="characters"
+          autoComplete="off" spellCheck={false} onChange={e=>setAnswer(e.target.value.toUpperCase().replace(/[^A-Z]/g,''))}/>
+        <button className="primary-action" type="submit" disabled={!answer||right}>Check</button>
+      </form>}
+    </div>}
+    {view==='results'&&lastResult&&<DrillResults title="Lesson complete" marks={marks} total={questions.length} celebrate unlocked={lastResult.promoted}
+      note={lastResult.promoted?'Up next: '+lesson.title+'.'
+        :progress.qualifyingPasses===2?'Lesson mastered.'
+        :lastResult.correct/lastResult.total>=.9?'Passing session recorded. Two in a row unlock the next lesson.'
+        :'Reach 90% on first answers, twice in a row, to unlock the next lesson.'}
+      stats={[{label:'Avg. response',value:(attempts.reduce((sum,a)=>sum+a.responseMs,0)/Math.max(1,attempts.length)/1000).toFixed(1)+'s'}]}
+      missed={attempts.filter(a=>!a.correct).map(a=>a.symbol)}>
+      <button className="secondary-action" onClick={()=>setView('home')}>Training home</button>
+      <button className="primary-action" onClick={begin}>{lastResult.promoted?'Next lesson':'Practice again'} <ArrowRight size={16}/></button>
+    </DrillResults>}
   </section>;
 }

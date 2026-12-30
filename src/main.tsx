@@ -525,7 +525,7 @@ function App() {
         <button type="button" aria-pressed={!otherGuided} className={!otherGuided?'active':''} onClick={()=>setOtherGuided(false)}>Flashcards</button>
       </div>}
       {morseTrainingVisible&&morseGuided&&<MorseTraining/>}
-      {otherTrainingVisible&&otherGuided&&<GuidedTraining key={course.id} course={course.id as 'asl'|'braille'}/>}
+      {otherTrainingVisible&&otherGuided&&<GuidedTraining key={course.id} course={course.id as 'asl'|'braille'} volume={a11y.volume}/>}
 
       {mode === 'study' && !guidedVisible && <>
 

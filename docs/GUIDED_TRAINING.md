@@ -19,6 +19,8 @@
 
 **Progress:** Each lesson includes 15 prompts sampled from its published symbol set; two successful sessions with >=90% correct (14/15) advance. One unsuccessful session resets the qualifying streak, not completed lessons. Wrong answers enter the local "Worth reviewing" summary. No separate clock or time-pressure threshold. Local progress is independent of generic flashcard mastery and Morse lessons. Browser storage clearing/Private browsing can erase it.
 
+**Drill flow (shared with Morse):** `src/training/` holds the header, progress track, answer keys, results and finish sound. A right answer advances on its own; a miss leaves the prompt open, and only the first answer is graded. Type or tap an answer; for Braille composition, 1–6 toggle dots and Enter checks. `scripts/training-browser.mjs` plays whole lessons by keyboard.
+
 ## Scope limitations
 
 This first iteration does **not** contain Braille guided word lessons, full tactile practice, contracted Braille, six-key chord input, ASL timed fingerspelling sequences, true signer transition video, handshape recognition via camera or self-recorded assessment. It is not enough to claim a full course in either language.
