@@ -78,10 +78,12 @@ try {
     await page.getByRole('button',{name:'Start lesson'}).click();
     await page.getByRole('heading',{name:course==='braille'?'Cell foundations':'Distinct handshapes'}).waitFor();
     await audit(course+'/guided-question');
-    const input=page.getByRole('textbox',{name:'Type the character'});
-    await input.fill('A');
-    await page.getByRole('button',{name:'Check',exact:true}).click();
-    await page.locator('.guided-feedback').waitFor();
+    // Whichever answer is right, trying each in turn reaches the second question.
+    for(const answer of await page.getByRole('group',{name:'Answers'}).getByRole('button').all()){
+      await answer.click();
+      if(await page.locator('.drill-stage.is-right').count())break;
+    }
+    await page.getByRole('img',{name:/^1 of 15 answered/}).waitFor();
     await audit(course+'/guided-feedback');
     await page.getByRole('button',{name:'End lesson'}).click();
     await page.getByRole('heading',{name:'Learning path'}).waitFor();
@@ -101,7 +103,7 @@ try {
   await page.getByRole('button',{name:'Dot 1'}).click();
   assert.equal(await page.getByRole('button',{name:'Dot 1'}).getAttribute('aria-pressed'),'true');
   await page.getByRole('button',{name:'Check cell'}).click();
-  await page.locator('.guided-feedback').waitFor();
+  await page.locator('.drill-stage.is-right,.drill-stage.is-wrong').waitFor();
   await audit('braille/guided-compose');
   await page.evaluate(()=>localStorage.removeItem('speakeasy:guided:braille:v1'));
 
@@ -141,32 +143,28 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await input.fill('AAA');
     await input.press('Enter');
-    await page.locator('.guided-feedback').waitFor();
+    await page.getByText('Not AAA. Look again.').first().waitFor();
     await page.getByRole('button',{name:'End lesson'}).click();
     await page.evaluate(key=>localStorage.removeItem(key),key);
   }
   await page.setViewportSize({width:390,height:844});
 
-  // Guided listening: audio finishes before entry opens; an incorrect
-  // character yields feedback; unfinished work can be ended without changing
-  // the user's existing flashcard mastery.
+  // Guided listening: replay, answer, then leave early. Whole lessons are
+  // covered by training-browser.mjs. Leaving never changes
+  // existing flashcard mastery.
   await page.goto(ORIGIN+'/?course=morse&mode=study');
   await page.getByRole('heading',{name:'Morse Training',level:2}).waitFor();
   assert.ok(await page.getByRole('button',{name:'Unlock later'}).isDisabled());
   await page.getByRole('button',{name:/Start lesson/}).click();
   await page.getByText('Koch listening').waitFor();
-  const trainingAnswer=page.getByRole('textbox',{name:'Your answer'});
-  assert.ok(await trainingAnswer.isDisabled());
   await page.getByRole('button',{name:/Replay/}).click();
-  await trainingAnswer.waitFor({state:'visible'});
-  await page.waitForFunction(()=>!document.querySelector('#morse-answer')?.disabled,{timeout:15000});
+  await page.getByText('What did you hear?').waitFor({timeout:15000});
   await audit('morse/guided-playing');
-  await trainingAnswer.fill('Z');
-  await page.getByText('Not quite').waitFor();
+  await page.getByRole('group',{name:'Answers'}).getByRole('button',{name:'K',exact:true}).click();
+  await page.getByRole('img',{name:/^1 of 20 answered/}).waitFor();
   await audit('morse/guided-feedback');
-  await page.getByRole('button',{name:/Next sound/}).click();
   await page.getByRole('button',{name:'End session'}).click();
-  await page.getByRole('heading',{name:'Koch lesson complete'}).waitFor();
+  await page.getByRole('heading',{name:'Koch lesson ended early'}).waitFor();
   await audit('morse/guided-results');
   await page.getByRole('button',{name:'Training home'}).click();
   assert.ok(await page.locator('.morse-training-level-row strong').getByText('Current Koch lesson',{exact:true}).isVisible());
@@ -185,13 +183,13 @@ try {
   await page.getByRole('heading',{name:'Head copy'}).waitFor();
   await audit('morse/phrase-copy-playback');
   const copyInput=page.getByRole('textbox',{name:'Your answer'});
-  await page.waitForFunction(()=>document.querySelector('#morse-answer')?.disabled===false,{timeout:20000});
+  await page.waitForFunction(()=>document.querySelector('.drill-word input')?.readOnly===false,{timeout:20000});
   await copyInput.fill('HELLO WORLD');
   await page.getByRole('button',{name:'Check'}).click();
-  await page.getByRole('button',{name:'Next sound'}).waitFor();
+  await page.getByText('Not HELLO WORLD. Try again.').first().waitFor();
   await audit('morse/phrase-copy-feedback');
   await page.getByRole('button',{name:'End session'}).click();
-  await page.getByRole('heading',{name:'Practice complete'}).waitFor();
+  await page.getByRole('heading',{name:'Practice ended early'}).waitFor();
   await page.getByRole('button',{name:'Training home'}).click();
   await page.getByRole('heading',{name:'Recent listening progress'}).waitFor();
   await audit('morse/listening-trends');
