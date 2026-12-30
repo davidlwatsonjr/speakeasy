@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardIndex, formatDeepLink, parseDeepLink } from './deepLink';
+import { cardIndex, formatDeepLink, parseDeepLink, withoutLanguages } from './deepLink';
 
 describe('deep links', () => {
   it('keeps the saved course when no course is specified', () => {
@@ -56,5 +56,11 @@ describe('deep links', () => {
     expect(link.card).toBeUndefined();
     expect(formatDeepLink(link)).toBe('?mode=study&course=asl&filter=starred');
     expect(formatDeepLink({...link,card:'J'})).not.toContain('card=');
+  });
+  it('lets saved languages apply once the language choice is dropped', () => {
+    const search = withoutLanguages('?mode=test&courses=asl%2Cbraille&unit=word');
+    expect(search).toBe('?mode=test&unit=word');
+    expect(parseDeepLink(search, 'asl', ['asl','braille','morse'])).toMatchObject({mode:'test',unit:'word',selectedCourses:['asl','braille','morse']});
+    expect(withoutLanguages('?course=morse')).toBe('');
   });
 });

@@ -9,9 +9,18 @@ import {
   ACTIVE_ACCOUNT_KEY,activateAccount,activatedAccount,cacheAccountData,canRestoreAccount,restoreAccountData,localCopyExists,replaceCloud,
   replaceLocal,restoreGuest,syncAccount,syncErrorMessage
 } from './sync';
+import {withoutLanguages} from '../lib/deepLink';
 import './account.css';
 
 interface Question {title:string;message:string;confirmLabel:string;uid:string;run:()=>void}
+
+/** The address names this device's previous languages and wins over saved ones on
+ * load. Left in place, it would undo a downloaded choice and upload the old one,
+ * so two devices would overwrite each other and reload forever. */
+function reloadWithSavedLanguages(){
+  window.history.replaceState(window.history.state,'',window.location.pathname+withoutLanguages(window.location.search)+window.location.hash);
+  window.location.reload();
+}
 
 export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>void;onUserChange?:(user:User|null)=>void;onBusyChange?:(busy:boolean)=>void}){
   const [user,setUser]=useState<User|null>(null);
@@ -69,7 +78,7 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
     try{
       const status=await syncAccount(user.uid,account);
       setSyncState(status.status);
-      if(status.message.startsWith('Newer cloud progress downloaded'))window.location.reload();
+      if(status.message.startsWith('Newer cloud progress downloaded'))reloadWithSavedLanguages();
     }catch(e){
       const result=syncErrorMessage(e);
       setSyncState(result.status);
@@ -112,7 +121,8 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       await activateAccount(user.uid,account,choice);
       setActive(true);setSyncState('synced');
       // The app's React learning state must be rehydrated from the selected data.
-      window.location.reload();
+      if(choice==='download')reloadWithSavedLanguages();
+      else window.location.reload();
     });
   }
   function requestExit(){
@@ -160,7 +170,7 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
       if(choice==='local')await replaceCloud(user.uid,account);
       else await replaceLocal(user.uid,account);
       setSyncState('synced');setNotice('Sync conflict resolved.');
-      if(choice==='cloud')window.location.reload();
+      if(choice==='cloud')reloadWithSavedLanguages();
     });
   }
   return <div className="account-panel">
@@ -215,7 +225,7 @@ export function AccountPanel({onClose,onUserChange,onBusyChange}:{onClose:()=>vo
           {canRestoreAccount(user.uid)&&<button className="secondary-action" disabled={busy}
             onClick={()=>{
               restoreAccountData(user.uid);
-              window.location.reload();
+              reloadWithSavedLanguages();
             }}>Resume my previous session on this device</button>}
           <small>We’ll preserve a local guest backup before switching.</small>
         </>}

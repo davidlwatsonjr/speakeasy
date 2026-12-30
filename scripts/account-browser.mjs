@@ -146,4 +146,57 @@ try{
     await reloaded;
     assert.deepEqual(cloud.writes,deviceWrites);
   });
+  // Two devices whose addresses name different languages must settle on one choice.
+  {
+    const cloud={},writes=[],loads=[0,0],languages=['asl,braille','asl,braille,morse'],pages=[],context=[];
+    for(const [n,courses] of languages.entries()){
+      context[n]=await browser.newContext({serviceWorkers:'block'});
+      const page=pages[n]=await context[n].newPage();
+      await page.route('https://sync.invalid/**',async route=>{
+        const request=route.request();
+        const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
+        if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+        if(request.method()==='GET')return route.fulfill({headers,json:Object.fromEntries(Object.keys(KEYS).map(key=>[key,cloud[key]??null]))});
+        const {baseRevision,value}=request.postDataJSON();
+        const key=new URL(request.url()).pathname.split('/').at(-1);
+        if((cloud[key]?.revision??0)!==baseRevision)return route.fulfill({status:409,headers,json:{error:'revision_conflict'}});
+        cloud[key]={revision:baseRevision+1,updatedAt:'',value};
+        writes.push(key);
+        return route.fulfill({headers,json:{revision:baseRevision+1}});
+      });
+      await page.goto(origin+'/?mode=study&courses='+courses);
+      await page.getByRole('button',{name:'Settings'}).waitFor();
+      // Store the profile in its reloaded form, so the seeded baseline matches it exactly.
+      await page.reload();
+      await page.evaluate(({KEYS,synced})=>{
+        const values=Object.fromEntries(Object.entries(KEYS).map(([key,name])=>[key,localStorage.getItem(name)]));
+        const revisions=Object.fromEntries(Object.keys(KEYS).map(key=>[key,0]));
+        // The first device has a choice to upload; the second is up to date and will download it.
+        localStorage.setItem('speakeasy:cloud:active','fixture');
+        localStorage.setItem('speakeasy:cloud:account:fixture',JSON.stringify({uid:'fixture',values:synced?values:{...values,profile:null},revisions}));
+      },{KEYS,synced:n===1});
+      page.on('load',()=>loads[n]++);
+      await page.reload();
+    }
+    const selection=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).selectedCourses.join(','),KEY);
+    const settle=async(expected,step)=>{
+      await pages[0].waitForTimeout(5000);
+      const before=[...loads,writes.length];
+      await pages[0].waitForTimeout(5000);
+      assert.deepEqual([...loads,writes.length],before,step+': devices must stop reloading and uploading');
+      for(const page of pages){
+        assert.equal(await selection(page),expected,step);
+        assert.equal(new URL(page.url()).searchParams.get('courses'),expected,step);
+      }
+    };
+    await settle('asl,braille','different starting languages');
+    // A later change on either device reaches the other once.
+    await pages[1].evaluate(()=>{
+      history.pushState(null,'','?mode=study&courses=braille,morse');
+      dispatchEvent(new PopStateEvent('popstate',{state:null}));
+    });
+    await settle('braille,morse','language change while both are open');
+    for(const c of context)await c.close();
+    console.log('Account checks passed: two devices agree on languages');
+  }
 }finally{await browser?.close();server.kill();}

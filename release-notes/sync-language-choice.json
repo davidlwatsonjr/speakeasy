@@ -1,0 +1,1 @@
+{"type":"fix","summary":"Signed-in devices with different languages selected no longer keep refreshing each other."}

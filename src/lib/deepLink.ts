@@ -75,6 +75,14 @@ export function formatDeepLink(route: DeepLink): string {
   }
   return '?' + params.toString();
 }
+/** Drops only the language choice, so the next load uses the saved languages. */
+export function withoutLanguages(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('course');
+  params.delete('courses');
+  const rest = params.toString();
+  return rest && '?' + rest;
+}
 export function cardIndex(route: DeepLink): number {
   if (!route.card || isPersonalDeck(route.filter)) return 0;
   const cards = courseById[route.course].cards.filter(card => route.filter === 'all' || card.group === route.filter);
