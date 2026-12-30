@@ -178,6 +178,11 @@ try {
   assert.deepEqual(audit.violations.map(v => v.id), [], 'update notice accessibility');
   const bounds = await notice.boundingBox();
   assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= 844, 'notice fits phone viewport');
+  const later = await notice.getByRole('button',{name:'Later'}).boundingBox();
+  const updateNow = await notice.getByRole('button',{name:'Update now'}).boundingBox();
+  assert.ok(later && updateNow && later.x+later.width <= updateNow.x && Math.abs(later.y-updateNow.y) <= 1, 'primary update action sits to the right of Later');
+  assert.deepEqual(await notice.getByRole('button').allTextContents(), ["What's New",'Later','Update now'], 'update notice focus order');
+  assert.ok(later.height >= 44 && updateNow.height >= 44, 'update notice touch targets');
   assert.equal(await footer().getAttribute('data-build'), initial.build, 'open app must not reload automatically');
   await notice.getByRole('button',{name:"What's New"}).click();
   const pendingDialog=page.getByRole('dialog',{name:/What’s new in v/});
