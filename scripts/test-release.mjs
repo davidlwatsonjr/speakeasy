@@ -74,6 +74,37 @@ try {
   await historyButton.click();
   const historyDialog = page.getByRole('dialog',{name:"What's New"});
   await historyDialog.getByRole('heading',{name:'Coming Soon'}).waitFor();
+  // The app is always dark: the dialog must match it whatever the OS theme, and follow enhanced contrast.
+  const dialogColors = () => historyDialog.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.backgroundColor, style.color];
+  });
+  const auditDialog = async label => {
+    const report = await new AxeBuilder({page}).include('.release-history-dialog[open]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    assert.deepEqual(report.violations.map(v=>v.id), [], label);
+  };
+  for (const colorScheme of ['light','dark']) {
+    await page.emulateMedia({colorScheme});
+    assert.deepEqual(await dialogColors(), ['rgb(23, 46, 67)','rgb(232, 243, 255)'], 'release history palette, OS '+colorScheme);
+    await auditDialog('release history accessibility, OS '+colorScheme);
+  }
+  await page.emulateMedia({colorScheme:null});
+  const setContrast = async on => {
+    await page.keyboard.press('Escape');
+    await historyDialog.waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'Settings',exact:true}).click();
+    const settings = page.getByRole('dialog',{name:'Settings'});
+    await settings.getByRole('tab',{name:'Accessibility'}).click();
+    await settings.getByRole('checkbox',{name:'Enhanced contrast'}).setChecked(on);
+    await page.keyboard.press('Escape');
+    await settings.waitFor({state:'hidden'});
+    await historyButton.click();
+    await historyDialog.waitFor({state:'visible'});
+  };
+  await setContrast(true);
+  assert.deepEqual(await dialogColors(), ['rgb(0, 0, 0)','rgb(255, 255, 255)'], 'release history enhanced contrast');
+  await auditDialog('release history enhanced contrast accessibility');
+  await setContrast(false);
   await page.setViewportSize({width:320,height:240});
   const historyScroll = historyDialog.getByRole('region',{name:'Release notes'});
   await page.keyboard.press('Tab');
