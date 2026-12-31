@@ -275,9 +275,10 @@ export function MorseTraining(){
       <span className="sr-only" role="status">{missMessage}</span>
       {error&&<p role="alert" className="morse-audio-error">{error}</p>}
       {drill==='head-copy'?<>
-        <form className="drill-word" onSubmit={e=>{e.preventDefault();if(phase==='listening'){if(input.trim())answer(input);else replay();}}}>
+        <form className="drill-word" onSubmit={e=>{e.preventDefault();if(phase==='listening')answer(input);}}>
           <input ref={answerRef} aria-label="Your answer" value={input} readOnly={phase!=='listening'}
             onChange={e=>setInput(e.target.value.toUpperCase().replace(/[^A-Z0-9.,?/ ]/g,'').replace(/ +/g,' ').slice(0,16))}
+            onKeyDown={e=>{if(e.key==='Enter'&&phase==='listening'&&!input.trim()){e.preventDefault();replay();}}}
             maxLength={16} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Type what you heard"/>
           <button className="primary-action" disabled={phase!=='listening'||!input.trim()}>Check</button>
         </form>

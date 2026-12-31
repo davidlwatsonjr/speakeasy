@@ -1,6 +1,39 @@
 import {describe,it,expect} from 'vitest';
-import {GUIDED_LESSONS,GUIDED_QUESTIONS,lessonOptions,makeQuestions,expectedDots,dotsMatch,passesSession} from './curriculum';
-import {parseGuided,completeGuided,errorsToReview,INITIAL_GUIDED,type GuidedResult} from './progress';
+import {GUIDED_LESSONS,GUIDED_QUESTIONS,lessonOptions,makeQuestions,expectedDots,dotsMatch,passesSession,dotFromKey,makeFlashQuestions,reviewSymbols} from './curriculum';
+import {parseGuided,completeGuided,errorsToReview,symbolStats,INITIAL_GUIDED,type GuidedResult} from './progress';
+describe('adaptive guided prompts',()=>{
+  it('brings back earlier letters without crowding out the lesson',()=>{
+    const kt=makeQuestions('braille',2).map(q=>q.symbol);
+    expect([...'KLMNOPQRST'].every(symbol=>kt.includes(symbol))).toBe(true);
+    expect(kt.filter(symbol=>'ABCDEFGHIJ'.includes(symbol))).toHaveLength(5);
+    expect(reviewSymbols('braille',5)).toEqual([...'ABCDEFGHIJ']);
+    expect(reviewSymbols('asl',0)).toEqual([]);
+    expect(reviewSymbols('asl',1)).toEqual(['B','C','O','Y']);
+  });
+  it('favors missed symbols and never repeats one back to back',()=>{
+    const attempts='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(symbol=>({symbol,given:'',correct:symbol!=='Q',responseMs:900}));
+    const stats=symbolStats([{when:1,lessonId:'x',correct:25,total:26,attempts}]);
+    let q=0,a=0;
+    for(let i=0;i<400;i++){
+      const symbols=makeFlashQuestions('asl',4,Math.random,stats).map(item=>item.symbol);
+      q+=Number(symbols.includes('Q'));a+=Number(symbols.includes('A'));
+      const small=makeQuestions('asl',0).map(item=>item.symbol);
+      expect(small.some((symbol,n)=>symbol===small[n-1])).toBe(false);
+    }
+    expect(q).toBeGreaterThan(a*1.2);
+  });
+  it('keeps the unlock count when practising or stopping early',()=>{
+    const progress={...INITIAL_GUIDED,qualifyingPasses:1};
+    const result:GuidedResult={when:1,lessonId:'cell-basics',correct:0,total:3,attempts:[]};
+    expect(completeGuided('braille',progress,result)).toMatchObject({lessonIndex:0,qualifyingPasses:1,history:[result]});
+    expect(completeGuided('braille',progress,{...result,lessonId:'quick-recognition',correct:15,total:15}).qualifyingPasses).toBe(1);
+  });
+  it('reads number keys and the six-key home row as dots',()=>{
+    expect([...'123456'].map(dotFromKey)).toEqual([1,2,3,4,5,6]);
+    expect([...'fdsJKL'].map(dotFromKey)).toEqual([1,2,3,4,5,6]);
+    expect(['7','a','Enter',' '].map(dotFromKey)).toEqual([null,null,null,null]);
+  });
+});
 describe('shared guided curriculum',()=>{
   it('contains supported symbols and no empty lessons',()=>{
     for(const course of ['asl','braille'] as const){

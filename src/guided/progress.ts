@@ -1,4 +1,5 @@
-import {GUIDED_LESSONS,GUIDED_PASSES,passesSession,type GuidedCourse} from './curriculum';
+import type {CharPerformance} from '../morse/curriculum/lessons';
+import {GUIDED_LESSONS,GUIDED_PASSES,GUIDED_QUESTIONS,passesSession,type GuidedCourse} from './curriculum';
 export interface GuidedAttempt{symbol:string;correct:boolean;responseMs:number;given:string}
 export interface GuidedResult{when:number;lessonId:string;correct:number;total:number;attempts:GuidedAttempt[]}
 export interface GuidedProgress{version:1;lessonIndex:number;qualifyingPasses:number;history:GuidedResult[]}
@@ -24,13 +25,26 @@ export function saveGuided(course:GuidedCourse,value:GuidedProgress){
 export function completeGuided(course:GuidedCourse,current:GuidedProgress,result:GuidedResult):GuidedProgress{
   const lessons=GUIDED_LESSONS[course];
   const active=lessons[current.lessonIndex];
-  const passed=result.lessonId===active.id&&passesSession(result.correct,result.total);
+  const history=[...current.history,result].slice(-40);
+  // Quick recognition and lessons ended early inform review, but never touch the unlock count.
+  if(result.lessonId!==active.id||result.total<GUIDED_QUESTIONS)return {...current,history};
+  const passed=passesSession(result.correct,result.total);
   let qualifyingPasses=passed?current.qualifyingPasses+1:current.qualifyingPasses===GUIDED_PASSES?GUIDED_PASSES:0;
   let lessonIndex=current.lessonIndex;
   if(qualifyingPasses>=GUIDED_PASSES&&lessonIndex<lessons.length-1){
     lessonIndex++;qualifyingPasses=0;
   }else if(qualifyingPasses>=GUIDED_PASSES)qualifyingPasses=GUIDED_PASSES;
-  return {...current,lessonIndex,qualifyingPasses,history:[...current.history,result].slice(-40)};
+  return {...current,lessonIndex,qualifyingPasses,history};
+}
+/** Recent results per symbol, in the shape the shared adaptive picker reads. */
+export function symbolStats(history:readonly GuidedResult[]):Record<string,CharPerformance>{
+  const stats:Record<string,CharPerformance>={};
+  for(const session of history.slice(-10))for(const attempt of session.attempts){
+    if(attempt.symbol.length!==1)continue;
+    const item=stats[attempt.symbol]??={asked:0,correct:0,latencySumMs:0,confusions:{}};
+    item.asked++;item.correct+=Number(attempt.correct);item.latencySumMs+=attempt.responseMs;
+  }
+  return stats;
 }
 export function errorsToReview(history:readonly GuidedResult[]):{symbol:string;mistakes:number}[]{
   const misses=new Map<string,number>();

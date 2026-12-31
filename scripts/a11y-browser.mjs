@@ -86,6 +86,7 @@ try {
     await page.getByRole('img',{name:/^1 of 15 answered/}).waitFor();
     await audit(course+'/guided-feedback');
     await page.getByRole('button',{name:'End lesson'}).click();
+    await page.getByRole('button',{name:'Training home'}).click();
     await page.getByRole('heading',{name:'Learning path'}).waitFor();
     await page.getByRole('button',{name:'Progress'}).click();
     await page.getByRole('dialog',{name:'Learning progress'}).waitFor();
@@ -100,9 +101,10 @@ try {
   await page.getByRole('heading',{name:'Build a Braille cell'}).waitFor();
   await page.getByRole('button',{name:'Start lesson'}).click();
   await page.getByRole('group',{name:'Choose raised dots'}).waitFor();
+  // Trying every dot in turn always finishes the cell, right or wrong.
   await page.getByRole('button',{name:'Dot 1'}).click();
-  assert.equal(await page.getByRole('button',{name:'Dot 1'}).getAttribute('aria-pressed'),'true');
-  await page.getByRole('button',{name:'Check cell'}).click();
+  assert.ok(await page.locator('.guided-dot-choices :is(.pressed,.tried)').count());
+  for(const dot of [2,3,4,5,6])if(!await page.locator('.drill-stage.is-right').count())await page.getByRole('button',{name:'Dot '+dot}).click();
   await page.locator('.drill-stage.is-right,.drill-stage.is-wrong').waitFor();
   await audit('braille/guided-compose');
   await page.evaluate(()=>localStorage.removeItem('speakeasy:guided:braille:v1'));

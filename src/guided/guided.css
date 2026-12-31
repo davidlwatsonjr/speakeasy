@@ -21,10 +21,18 @@
 .guided-prompt .sign-visual img{max-height:180px;max-width:min(55vw,210px)}
 .guided-prompt small{color:#bcd5e6;max-width:340px}
 .guided-target{font-size:2.2rem;color:#fff}
-.guided-dot-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.guided-dot-choices button{min-height:45px;border:1px solid #85a8bd;border-radius:8px;background:#213e51}
-.guided-dot-choices button.pressed{background:#2d655c;border-color:#a0eddf;color:#fff}
-.guided-compose-actions{display:flex;gap:8px}.guided-compose-actions button{flex:1;min-height:46px}
+.guided-dot-choices{display:grid;grid-template-columns:repeat(2,64px);gap:10px 14px;padding:14px 18px;border:1px solid #7493a8;border-radius:16px;background:#0f2636}
+.guided-dot-choices button{width:64px;height:64px;border:2px dashed #85a8bd;border-radius:50%;background:transparent;color:#d5e6f2;font:800 1.15rem 'Outfit Variable',sans-serif;touch-action:manipulation}
+.guided-dot-choices .pressed{background:#f4d496;border:2px solid #ffdc92;color:#152a40;animation:drill-pop .2s ease-out}
+.guided-dot-choices .tried{color:#a9bdca;border-color:#f0a688;text-decoration:line-through}
+.guided-dot-choices .hint{border:2px solid #ffd58a;box-shadow:0 0 0 2px #ffd58a}
+.enhanced-contrast .guided-dot-choices{background:#000;border-color:#fff}.enhanced-contrast .guided-dot-choices .pressed{background:#fff!important;color:#000!important}
+.guided-focus.is-flash{min-height:250px;justify-content:center}
+.guided-shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.guided-shapes>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:8px 4px;border-radius:10px;background:#28495e}
+.guided-shapes b{color:#dff6f2}.guided-shapes .sign-visual img{width:48px;height:56px;max-height:56px}
+.guided-shapes .braille-visual{flex-direction:row;gap:3px}.guided-shapes .braille-cell{width:26px;height:38px;padding:3px;gap:2px}
+.enhanced-contrast .guided-shapes>div{background:#000;outline:1px solid #fff}
 .enhanced-contrast .guided-lesson-card,.enhanced-contrast .guided-milestones{background:#000;border-color:#fff}
 @media(max-width:380px){.guided-header{flex-wrap:wrap}.guided-level{padding:4px 7px}}
 .guided-word-cells{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%;max-width:400px}
@@ -34,4 +42,4 @@
 .guided-pace{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#e0eff8}
 .guided-pace select{min-height:44px;color:#fff;background:#19344a;border:1px solid #91b4c5;border-radius:8px;padding:0 8px}
 .guided-focus{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
-.guided-compose{display:flex;flex-direction:column;gap:9px}
+@media(max-height:700px),(max-width:380px){.guided-dot-choices{grid-template-columns:repeat(2,52px);gap:7px 11px;padding:10px 14px}.guided-dot-choices button{width:52px;height:52px}}
