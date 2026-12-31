@@ -2,7 +2,7 @@
 
 - Start with README.md, docs/PROJECT_HANDOFF.md and docs/ROADMAP.md, plus Projects/SpeakEasy in Drive. Preserve existing pedagogy: ASL fingerspelling, visual uncontracted Braille and International Morse; don't claim full language instruction or tactile training.
 - React/TypeScript/Vite client in src/; offline assets and worker in public/; independent API in server/. Keep study, test and type usable offline and without signing in. Preserve progress, preferences and signed-in cross-device recovery, and keep existing deep-link semantics. Test shuffled mixed-course reveal against the exact displayed card. Use existing shared modal/navigation styles, not duplicated or default browser controls.
-- The custom domain is https://speakeasy.davidlwatsonjr.com/. Deploy frontend through .github/workflows/deploy.yml, backend through .github/workflows/deploy-api.yml; independent Firebase/Cloud Run project davidlwatsonjr-speakeasy.
+- The custom domain is https://speakeasy.davidlwatsonjr.com/. Deploy frontend through .github/workflows/deploy.yml, backend through .github/workflows/deploy-api.yml; pushes that change only docs, the API or non-deploy workflows skip the frontend deployment; independent Firebase/Cloud Run project davidlwatsonjr-speakeasy.
 - Node 24; npm install; npm test; npm run test:api; npm run lint:a11y; npm run build (includes offline verification); npm run test:release; npm run test:a11y after npx playwright install --with-deps chromium. Use workflow public Firebase config for production-equivalent tests. Never expose private API credentials.
 
 ## Release and deploy policy
