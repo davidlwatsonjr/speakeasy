@@ -95,27 +95,61 @@ try{
     await early.getByRole('button',{name:'End session'}).click();
     await early.getByRole('heading',{name:'Morse Training',level:2}).waitFor();
     assert.equal(await early.evaluate(()=>window.fanfare),0,'Leaving early is not a finish');
+    await early.getByRole('button',{name:'Practice copy'}).click();
+    await early.locator('.drill-orb strong').waitFor();
+    await early.keyboard.press('Enter');
+    await early.getByRole('button',{name:'Replay (1)'}).waitFor(); // Enter on an empty box replays.
     await early.context().close();
   }
-  async function visual(course,lessonIndex,solve){
+  async function visual(course,lessonIndex,solve,{drill='lesson',clean=14}={}){
     const page=await open(course,{['speakeasy:guided:'+course+':v1']:{version:1,lessonIndex,qualifyingPasses:1,history:[]}});
     await page.getByRole('button',{name:/Start lesson/}).waitFor();
     await shot(page,course+lessonIndex+'-home');
-    await page.getByRole('button',{name:/Start lesson/}).click();
+    await audit(page,course+lessonIndex+' home');
+    await page.getByRole('button',{name:drill==='flash'?'Practice':/Start lesson/,exact:true}).click();
     await page.locator('.drill-stage').waitFor();
     for(let i=1;i<=15;i++){
       await solve(page,i);
       await answered(page,i);
       if(i<15)await page.waitForFunction(()=>!document.querySelector('.is-right'));
     }
-    await page.getByRole('heading',{name:'Lesson complete'}).waitFor();
-    assert.ok(await page.evaluate(()=>window.fanfare)>7,'Unlocking plays the longer fanfare');
+    await page.getByRole('heading',{name:drill==='flash'?'Practice complete':'Lesson complete'}).waitFor();
+    assert.ok(await page.evaluate(()=>window.fanfare)>(drill==='flash'?3:7),'Finishing plays the fanfare, longer when unlocking');
     await page.waitForTimeout(500);
-    await shot(page,course+lessonIndex+'-results');
+    await shot(page,course+lessonIndex+'-'+drill+'-results');
     await audit(page,course+' results');
     const saved=await page.evaluate(course=>JSON.parse(localStorage.getItem('speakeasy:guided:'+course+':v1')),course);
-    assert.equal(saved.lessonIndex,lessonIndex+1);
-    assert.equal(saved.history[0].correct,14);
+    assert.equal(saved.lessonIndex,drill==='flash'?lessonIndex:lessonIndex+1);
+    if(drill==='flash')assert.equal(saved.qualifyingPasses,1,'Practice leaves the unlock count alone');
+    assert.equal(saved.history[0].correct,clean);
+    await page.context().close();
+  }
+  async function words(){
+    const page=await open('asl',{'speakeasy:guided:asl:v1':{version:1,lessonIndex:5,qualifyingPasses:0,history:[]}});
+    await page.getByLabel('Playback pace').selectOption('expert');
+    await page.getByRole('button',{name:/Start lesson/}).click();
+    const input=page.getByRole('textbox',{name:'Type the word'});
+    const watch=()=>page.evaluate(()=>new Promise(resolve=>{
+      let word='',last;
+      const tick=setInterval(()=>{
+        const image=document.querySelector('.guided-prompt img');
+        if(!image){if(word){clearInterval(tick);resolve(word);}return;}
+        if(image!==last){last=image;word+=image.getAttribute('src').match(/(\w)\.svg/)[1];}
+      },15);
+    }));
+    const word=await watch();
+    await input.waitFor();
+    await page.keyboard.press('Enter');
+    assert.equal(await watch(),word,'Enter on an empty box replays the word');
+    await page.keyboard.type(word); // No Enter: the finished word is the answer.
+    await answered(page,1);
+    await page.getByText('Handshape 1 of').waitFor(); // The next word plays by itself.
+    await shot(page,'asl-word');
+    await page.keyboard.type('qq');
+    assert.equal(await input.inputValue(),'QQ','Typing early stops playback without losing a key');
+    await page.getByRole('button',{name:'End lesson'}).click();
+    await page.getByRole('heading',{name:'Lesson ended early'}).waitFor();
+    assert.equal(await page.evaluate(()=>window.fanfare),0,'Leaving early is not a finish');
     await page.context().close();
   }
   const BRAILLE={A:'1',B:'12',C:'14',D:'145',E:'15',F:'124',G:'1245',H:'125',I:'24',J:'245',K:'13',L:'123',M:'134',N:'1345',O:'135',P:'1234',Q:'12345',R:'1235',S:'234',T:'2345',U:'136',V:'1236',W:'2456',X:'1346',Y:'13456',Z:'1356'};
@@ -135,15 +169,30 @@ try{
     visual('braille',4,async(page,i)=>{
       const target=await page.locator('.guided-target').textContent();
       if(i===3){
-        await page.keyboard.press(target==='A'?'2':'1');
-        await page.keyboard.press('Enter');
-        await page.getByText('Not quite.').first().waitFor();
+        const miss=[...'123456'].find(dot=>!BRAILLE[target].includes(dot));
+        await page.keyboard.press(miss);
+        await page.getByText('Dot '+miss+' isn’t in '+target).first().waitFor();
         await audit(page,'braille miss');await shot(page,'braille-miss');
-        await page.getByRole('button',{name:'Clear dots'}).click();
       }
-      for(const dot of BRAILLE[target])await page.keyboard.press(dot);
-      await page.keyboard.press('Enter');
+      // Finishing the cell is the answer: no Enter. Even prompts use the Braille writer's home row.
+      for(const dot of BRAILLE[target])await page.keyboard.press(i%2?dot:'fdsjkl'[dot-1]);
     }),
+    visual('asl',4,async(page,i)=>{
+      const target=await page.locator('.guided-prompt img').getAttribute('src').then(src=>src.match(/(\w)\.svg/)[1]);
+      if(i===2){
+        await page.locator('.guided-prompt img').waitFor({state:'detached'});
+        const miss=target==='a'?'b':'a';
+        await page.keyboard.press(miss);
+        await page.getByText('Not '+miss.toUpperCase()).first().waitFor();
+        await page.waitForTimeout(300);
+        assert.equal(await page.locator('.guided-prompt img').count(),0,'A miss does not flash it again');
+        await audit(page,'asl flash hidden');await shot(page,'asl-flash-hidden');
+        await page.keyboard.press('Space');
+        await page.locator('.guided-prompt img').waitFor();
+      }
+      await page.keyboard.press(target);
+    },{drill:'flash'}),
+    words(),
   ]);
   console.log('Training browser checks passed: Morse, ASL and Braille lessons played start to finish by keyboard.');
 }finally{await browser?.close();server.kill();}

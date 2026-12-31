@@ -1,5 +1,6 @@
 import {courseById,type CourseId} from '../data/courses';
 import {wordRecallWords} from '../data/wordRecallWords';
+import {nextPracticeChar,type CharPerformance} from '../morse/curriculum/lessons';
 
 export type GuidedCourse=Extract<CourseId,'asl'|'braille'>;
 export type GuidedActivity='recognize'|'compose'|'read-word'|'recall-word';
@@ -10,7 +11,7 @@ export const GUIDED_LESSONS:Record<GuidedCourse,readonly GuidedLesson[]>={
     {id:'first-ten',title:'Letters A–J',description:'Recognize the first ten uncontracted Braille letters.',symbols:[...'ABCDEFGHIJ'],focus:'Notice the upper-cell pattern families.',activity:'recognize'},
     {id:'next-ten',title:'Letters K–T',description:'Compare A–J with K–T. Each pattern adds dot 3.',symbols:[...'KLMNOPQRST'],focus:'Compare the same top pattern with a raised dot 3.',activity:'recognize'},
     {id:'last-six',title:'Letters U–Z',description:'Finish the visual alphabet, including W’s distinctive pattern.',symbols:[...'UVWXYZ'],focus:'Identify dot 6 and the exception for W.',activity:'recognize'},
-    {id:'compose',title:'Build a Braille cell',description:'Select raised dots to compose the cell that represents a letter.',symbols:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],focus:'Toggle dots 1–6, then check your cell.',activity:'compose'},
+    {id:'compose',title:'Build a Braille cell',description:'Select raised dots to compose the cell that represents a letter.',symbols:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],focus:'Raise each dot in the cell. A finished cell moves straight on.',activity:'compose'},
     {id:'digits',title:'Numbers and the number sign',description:'Learn the number indicator (dots 3,4,5,6) followed by A–J patterns for digits 1–0.',symbols:[...'1234567890'],focus:'Recognize the numeric indicator and the following cell.',activity:'recognize'},
     {id:'read-words',title:'Read whole Braille words',description:'Read 3–6 letter words in uncontracted visual Braille.',symbols:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],focus:'Read the cells in order, then type the word.',activity:'read-word'}
   ],
@@ -31,18 +32,57 @@ export function lessonOptions(course:GuidedCourse,lessonIndex:number):string[]{
   const limit=Math.max(0,Math.min(lessons.length-1,Math.trunc(lessonIndex)));
   return [...new Set(lessons.slice(0,limit+1).flatMap(lesson=>lesson.symbols))];
 }
+const MAX_REVIEW=5;
+/** Earlier symbols that return alongside a lesson's own. Digits reuse the A–J cells, so those are the contrast that matters. */
+export function reviewSymbols(course:GuidedCourse,lessonIndex:number):string[]{
+  const lesson=GUIDED_LESSONS[course][lessonIndex];
+  if(lesson?.activity!=='recognize')return [];
+  if(lesson.id==='digits')return [...'ABCDEFGHIJ'];
+  return lessonOptions(course,lessonIndex-1).filter(symbol=>lessonIndex>0&&!lesson.symbols.includes(symbol));
+}
+/** Adaptive like Morse: unseen and often-missed symbols come up more. Each appears once before any repeats. */
+function pickSymbols(pool:readonly string[],count:number,stats:Record<string,CharPerformance>,random:()=>number):string[]{
+  const picked:string[]=[];
+  let left=[...pool];
+  while(picked.length<count&&pool.length){
+    if(!left.length)left=[...pool];
+    const symbol=nextPracticeChar(left,stats,random);
+    picked.push(symbol);left=left.filter(item=>item!==symbol);
+  }
+  return picked;
+}
+/** With no pause between prompts, the same shape twice running would look like nothing happened. */
+function separateRepeats(items:string[]){
+  for(let i=1;i<items.length;i++){
+    if(items[i]!==items[i-1])continue;
+    const j=items.findIndex((item,k)=>item!==items[i]&&items[k-1]!==items[i]&&items[k+1]!==items[i]
+      &&item!==items[i-1]&&item!==items[i+1]);
+    if(j>=0)[items[i],items[j]]=[items[j],items[i]];
+  }
+}
+/** Quick recognition: everything learned so far, outside the unlock rules. */
+export function makeFlashQuestions(course:GuidedCourse,lessonIndex:number,random:()=>number=Math.random,
+  stats:Record<string,CharPerformance>={}):GuidedQuestion[]{
+  const symbols=pickSymbols(lessonOptions(course,lessonIndex),GUIDED_QUESTIONS,stats,random);
+  shuffle(symbols,random);separateRepeats(symbols);
+  return symbols.map(symbol=>({symbol,activity:'recognize'}));
+}
 export interface GuidedQuestion{symbol:string;activity:GuidedActivity}
 export function makeQuestions(course:GuidedCourse,lessonIndex:number,
-  random:()=>number=Math.random,review:readonly string[]=[]):GuidedQuestion[]{
+  random:()=>number=Math.random,review:readonly string[]=[],stats:Record<string,CharPerformance>={}):GuidedQuestion[]{
   const lesson=GUIDED_LESSONS[course][Math.max(0,Math.min(GUIDED_LESSONS[course].length-1,Math.trunc(lessonIndex)))];
   const isWord=lesson.activity==='read-word'||lesson.activity==='recall-word';
-  const pool=isWord
-    ? wordRecallWords.filter(word=>word.length<=(course==='braille'?6:9)&&[...word].every(letter=>lesson.symbols.includes(letter)))
-    : lesson.symbols;
   // Every session tests material from the current lesson, never inaccessible future symbols.
-  const deck=isWord?[...pool]:Array.from({length:GUIDED_QUESTIONS},(_,i)=>pool[i%pool.length]);
+  if(!isWord){
+    const earlier=reviewSymbols(course,GUIDED_LESSONS[course].indexOf(lesson));
+    const returning=Math.min(MAX_REVIEW,earlier.length,Math.max(0,GUIDED_QUESTIONS-lesson.symbols.length));
+    const symbols=[...pickSymbols(lesson.symbols,GUIDED_QUESTIONS-returning,stats,random),...pickSymbols(earlier,returning,stats,random)];
+    shuffle(symbols,random);separateRepeats(symbols);
+    return symbols.map(symbol=>({symbol,activity:lesson.activity}));
+  }
+  const deck=wordRecallWords.filter(word=>word.length<=(course==='braille'?6:9)&&[...word].every(letter=>lesson.symbols.includes(letter)));
   shuffle(deck,random);
-  const targets=isWord?deck.filter(word=>review.some(item=>item.length===1?word.includes(item):word===item)).slice(0,5):[];
+  const targets=deck.filter(word=>review.some(item=>item.length===1?word.includes(item):word===item)).slice(0,5);
   const seen=new Set(targets);
   const words=[...targets,...deck.filter(word=>!seen.has(word))].slice(0,GUIDED_QUESTIONS);
   if(targets.length)shuffle(words,random);
@@ -58,6 +98,11 @@ export function expectedDots(symbol:string):number[]{
   const data=courseById.braille.cards.find(card=>card.label===symbol);
   if(!data?.dots?.length)return [];
   return data.dots[data.dots.length-1];
+}
+/** Number keys, plus the home-row layout of a six-key Braille writer: F D S for dots 1–3, J K L for 4–6. */
+export function dotFromKey(key:string):number|null{
+  const dot=/^[1-6]$/.test(key)?Number(key):'fdsjkl'.indexOf(key.toLowerCase())+1;
+  return key.length===1&&dot>0?dot:null;
 }
 export function normalizeDots(dots:readonly number[]):number[]{
   return [...new Set(dots.filter(n=>Number.isInteger(n)&&n>=1&&n<=6))].sort((a,b)=>a-b);
